@@ -721,7 +721,6 @@ pub enum YamlStyle {
 pub struct Compound<'a, W> {
     ser: &'a mut YamSerializer<W>,
     state: CompoundState,
-    is_root: bool,
     depth: u32,
     style: YamlStyle,
 }
@@ -763,7 +762,6 @@ impl<'a, W> Compound<'a, W> {
             ser,
             state,
             style,
-            is_root: false,
             depth: 1,
         }
     }

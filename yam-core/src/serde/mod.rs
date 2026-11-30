@@ -1,6 +1,5 @@
 pub mod de;
 mod escape_str;
-#[allow(dead_code, unused_variables)]
 pub mod ser;
 pub mod yaml_node;
 
@@ -10,6 +9,8 @@ use alloc::borrow::Cow;
 use alloc::string::String;
 use core::fmt::Error;
 use de::DeYamlError;
+use ser::Serialize;
+use serde_core::Deserialize;
 
 /// Attempts to deserialize an instance of type `T` from a YAML input string.
 ///
@@ -114,7 +115,7 @@ where
 /// ```
 pub fn to_formatted_string<T>(value: &T, formatter: YamlFormatter) -> Result<String, Error>
 where
-    T: ser::Serialize,
+    T: Serialize,
 {
     let mut serializer = ser::YamSerializer::with_format(String::new(), formatter);
     value.serialize(&mut serializer)?;
@@ -123,7 +124,7 @@ where
 
 pub fn to_string<T>(value: &T) -> Result<String, Error>
 where
-    T: ser::Serialize,
+    T: Serialize,
 {
     let mut serializer = ser::YamSerializer::with_format(String::new(), YamlFormatter::default());
     value.serialize(&mut serializer)?;
@@ -132,12 +133,22 @@ where
 
 pub fn to_yaml<'de, T, F, I, S>(value: T) -> Result<Yaml<'de, F, I, S>, Error>
 where
-    T: ser::Serialize,
+    T: Serialize,
     F: Copy + ToMut<f64> + PartialEq,
     I: Copy + ToMut<i64> + PartialEq,
     S: Clone + ToMutStr<'de> + PartialEq,
 {
     value.serialize(YamPhantomSerializer::default())
+}
+
+pub fn from_yaml<'de, T, F, I, S>(value: Yaml<'de, F, I, S>) -> Result<T, DeYamlError>
+where
+    T: Deserialize<'de>,
+    F: Copy + ToMut<f64> + PartialEq,
+    I: Copy + ToMut<i64> + PartialEq,
+    S: Clone + ToMutStr<'de> + PartialEq,
+{
+    T::deserialize(value)
 }
 
 #[derive(Debug, Copy, Clone, Default)]

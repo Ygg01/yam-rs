@@ -2,7 +2,7 @@ use rstest::rstest;
 use serde::{Deserialize, Serialize};
 use std::fmt::Error;
 use yam_core::prelude::{Yaml, YamlDocAccess, YamlFormatter};
-use yam_core::serde::{to_string, to_yaml};
+use yam_core::serde::{from_yaml, to_yaml};
 use yam_core::{from_str, to_formatted_string};
 use yam_test_bench::{OneEnumToHoldThemAll, Person};
 
@@ -266,7 +266,6 @@ fn test_yaml_ser_eq() {
 #[case::var_seq_empty(OneEnumToHoldThemAll::VariantSeq(vec![]))]
 fn test_yaml_round_trip(#[case] input: OneEnumToHoldThemAll) {
     let yaml: Yaml = to_yaml(input.clone()).unwrap();
-    let str = to_string(&yaml).expect("Expected to serialize");
-    let actual_enum: OneEnumToHoldThemAll = from_str(&str).unwrap();
+    let actual_enum: OneEnumToHoldThemAll = from_yaml(yaml).unwrap();
     assert_eq!(actual_enum, input);
 }

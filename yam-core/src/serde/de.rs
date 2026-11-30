@@ -301,6 +301,7 @@ pub enum DeYamlError {
     ParserError,
     Custom(String),
     ExpectedNull,
+    ExpectedVariantKey,
     ExpectedBytes,
     Base64DecodeError(DecodeError),
     InvalidLength(usize),
@@ -309,6 +310,16 @@ pub enum DeYamlError {
 }
 
 impl StdError for DeYamlError {}
+
+impl de::Error for DeYamlError {
+    fn custom<T>(msg: T) -> Self
+    where
+        T: Display,
+    {
+        let info = format!("{msg}");
+        DeYamlError::Custom(info)
+    }
+}
 
 pub(crate) const PARSER_ERROR: &str = "Invalid Yaml";
 pub(crate) const EXPECTED_NULL: &str = "Expected null";
@@ -324,22 +335,13 @@ impl Display for DeYamlError {
             DeYamlError::UnExpectedEvent(actual, expected) => {
                 write!(f, "Expected {expected} event instead got {actual} event")?;
             }
-            DeYamlError::InvalidLength(len) => {
+            DeYamlError::InvalidLength(_len) => {
                 write!(f, "Fewer elements in map")?;
             }
             DeYamlError::InvalidType => write!(f, "Invalid type map")?,
+            DeYamlError::ExpectedVariantKey => write!(f, "Expected a string as variant name")?,
         }
         Ok(())
-    }
-}
-
-impl de::Error for DeYamlError {
-    fn custom<T>(msg: T) -> Self
-    where
-        T: Display,
-    {
-        let info = format!("{msg}");
-        DeYamlError::Custom(info)
     }
 }
 
