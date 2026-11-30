@@ -16,13 +16,13 @@ pub enum ParsingOptions {
 
 pub const PAD: &str = "                                               ";
 
-#[derive(PartialEq, Debug, Serialize, Deserialize)]
+#[derive(PartialEq, Debug, Serialize, Deserialize, Clone)]
 pub struct Person {
     pub name: String,
     pub uid: u64,
 }
 
-#[derive(PartialEq, Debug, Serialize, Deserialize)]
+#[derive(PartialEq, Debug, Serialize, Deserialize, Clone)]
 pub enum OneEnumToHoldThemAll {
     F32(f32),
     F64(f64),

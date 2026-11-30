@@ -2,7 +2,7 @@ use rstest::rstest;
 use serde::{Deserialize, Serialize};
 use std::fmt::Error;
 use yam_core::prelude::{Yaml, YamlDocAccess, YamlFormatter};
-use yam_core::serde::to_yaml;
+use yam_core::serde::{to_string, to_yaml};
 use yam_core::{from_str, to_formatted_string};
 use yam_test_bench::{OneEnumToHoldThemAll, Person};
 
@@ -241,16 +241,42 @@ fn test_yaml_ser_eq() {
     assert_eq!(yaml, chr);
 }
 
-#[test]
-fn test_borrow() {
-    #[derive(Deserialize)]
-    struct Ex {
-        optional: Option<char>,
-    }
-
-    let ex = Ex {
-        optional: Some('z'),
-    };
-    // let yaml: Yaml = to_yaml(ex).unwrap();
-    // assert_eq!(yaml["optional"], );
+#[rstest]
+#[case::f32(OneEnumToHoldThemAll::F32(3.0))]
+#[case::f64(OneEnumToHoldThemAll::F64(6.0))]
+#[case::u8(OneEnumToHoldThemAll::U8(8))]
+#[case::u16(OneEnumToHoldThemAll::U16(16))]
+#[case::u32(OneEnumToHoldThemAll::U32(32))]
+#[case::u64(OneEnumToHoldThemAll::U64(64))]
+#[case::i8(OneEnumToHoldThemAll::I8(-8))]
+#[case::i16(OneEnumToHoldThemAll::I16(-16))]
+#[case::i32(OneEnumToHoldThemAll::I32(-32))]
+#[case::i64(OneEnumToHoldThemAll::I64(-64))]
+#[case::char(OneEnumToHoldThemAll::Char('#'))]
+#[case::char(OneEnumToHoldThemAll::Char('\''))]
+#[case::opt_none(OneEnumToHoldThemAll::Option(None))]
+#[case::opt_some(OneEnumToHoldThemAll::Option(Some(true)))]
+#[case::tupl_variant(OneEnumToHoldThemAll::TupleVariant(-32, false))]
+#[case::stct_variant(OneEnumToHoldThemAll::StructVariant{ uid: 2 })]
+#[case::nwty_variant(
+    OneEnumToHoldThemAll::NewTypeVariant(Person{ name: "Mick".to_string(), uid: 3})
+)]
+#[case::var_tuple(OneEnumToHoldThemAll::VariantTuple((-3, -4)))]
+#[case::var_seq(OneEnumToHoldThemAll::VariantSeq(vec!["xyz".to_string(), "abc".to_string()]))]
+#[case::var_seq_empty(OneEnumToHoldThemAll::VariantSeq(vec![]))]
+fn test_yaml_round_trip(#[case] input: OneEnumToHoldThemAll) {
+    let yaml: Yaml = to_yaml(input.clone()).unwrap();
+    let str = to_string(&yaml).expect("Expected to serialize");
+    let actual_enum: OneEnumToHoldThemAll = from_str(&str).unwrap();
+    assert_eq!(actual_enum, input);
 }
+
+// TODO REMOVE
+// #[test]
+// fn test_todo() {
+//     let input = OneEnumToHoldThemAll::VariantSeq(vec![]);
+//     let yaml: Yaml = to_yaml(input.clone()).unwrap();
+//     let str  = to_string(&yaml).expect("Expected to serialize");
+//     let actual_enum: OneEnumToHoldThemAll= from_str(&str).unwrap();
+//     assert_eq!(actual_enum, input);
+// }

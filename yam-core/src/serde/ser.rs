@@ -809,6 +809,9 @@ where
         self.ser.is_scalar = false;
         self.push_state_in_seq()?;
         self.ser.flush_block_value()?;
+        if matches!(self.info.state, CompoundState::Empty) {
+            self.style = YamlStyle::Flow;
+        }
 
         match self.style {
             YamlStyle::Block | YamlStyle::Explicit => {
