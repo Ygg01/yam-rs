@@ -187,16 +187,21 @@ where
     }
 
     #[inline]
-    fn write_before_block_elem(&mut self, info: &mut CompoundInfo) -> Result<(), Error> {
-        if !info.is_first() {
+    fn write_before_block_elem<'a>(
+        &mut self,
+        is_first: bool,
+        depth: usize,
+        state: &mut CompoundState,
+    ) -> Result<(), Error> {
+        if !is_first {
             // write indentation
-            let diff_depth = self.current_depth().saturating_sub(info.depth as usize)
-                * self.writer.indentor_len();
+            let diff_depth =
+                self.current_depth().saturating_sub(depth) * self.writer.indentor_len();
             self.writer.write_n_spaces(diff_depth)?;
             self.writer.write_block_seq_start('-')?;
         }
 
-        info.state = CompoundState::Rest;
+        *state = CompoundState::Rest;
         Ok(())
     }
 
@@ -631,7 +636,7 @@ where
         struct_serializer.begin_obj_val();
 
         // Reset the count for the sequence
-        struct_serializer.info.reset_to_first();
+        struct_serializer.reset_to_first();
 
         // Serialize the ['values', 'in', 'tuple']
         struct_serializer.begin_seq()?;
@@ -679,7 +684,7 @@ where
         collection_serializer.begin_obj_val();
 
         // Reset to first, for the rest of the serializer
-        collection_serializer.info.reset_to_first();
+        collection_serializer.reset_to_first();
 
         // Serialize the `{ key: "value"}` part
 
@@ -696,28 +701,10 @@ where
 
 #[doc(hidden)]
 #[derive(Eq, PartialEq, Copy, Clone)]
-pub struct CompoundInfo {
-    state: CompoundState,
-    is_root: bool,
-    depth: u32,
-}
-
-#[doc(hidden)]
-#[derive(Eq, PartialEq, Copy, Clone)]
 pub enum CompoundState {
     Empty,
     First,
     Rest,
-}
-
-impl CompoundInfo {
-    fn is_first(self) -> bool {
-        matches!(self.state, CompoundState::First)
-    }
-
-    pub(crate) fn reset_to_first(&mut self) {
-        self.state = CompoundState::First;
-    }
 }
 
 #[derive(Eq, PartialEq, Copy, Clone, Debug, Default)]
@@ -733,8 +720,20 @@ pub enum YamlStyle {
 #[doc(hidden)]
 pub struct Compound<'a, W> {
     ser: &'a mut YamSerializer<W>,
-    info: CompoundInfo,
+    state: CompoundState,
+    is_root: bool,
+    depth: u32,
     style: YamlStyle,
+}
+
+impl<'a, W> Compound<'a, W> {
+    fn is_first(&self) -> bool {
+        matches!(self.state, CompoundState::First)
+    }
+
+    pub(crate) fn reset_to_first(&mut self) {
+        self.state = CompoundState::First;
+    }
 }
 
 impl From<YamlStyle> for SerializerState {
@@ -759,12 +758,14 @@ impl<'a, W> Compound<'a, W> {
         } else {
             CompoundState::First
         };
-        let info = CompoundInfo {
+
+        Compound {
+            ser,
             state,
+            style,
             is_root: false,
             depth: 1,
-        };
-        Compound { ser, info, style }
+        }
     }
 
     fn flow(ser: &'a mut YamSerializer<W>, len: Option<usize>) -> Self {
@@ -809,7 +810,7 @@ where
         self.ser.is_scalar = false;
         self.push_state_in_seq()?;
         self.ser.flush_block_value()?;
-        if matches!(self.info.state, CompoundState::Empty) {
+        if matches!(self.state, CompoundState::Empty) {
             self.style = YamlStyle::Flow;
         }
 
@@ -840,10 +841,14 @@ where
     fn begin_seq_elem(&'_ mut self) -> Result<(), Error> {
         match self.style {
             YamlStyle::Block | YamlStyle::Explicit => {
-                self.ser.write_before_block_elem(&mut self.info)?;
+                self.ser.write_before_block_elem(
+                    self.is_first(),
+                    self.depth as usize,
+                    &mut self.state,
+                )?;
             }
             YamlStyle::Flow => {
-                if !self.info.is_first() {
+                if !self.is_first() {
                     self.ser.writer.write_ascii(", ")?;
                 }
             }
@@ -853,7 +858,7 @@ where
 
     #[inline]
     fn end_seq_elem(&mut self) -> Result<(), Error> {
-        self.info.state = CompoundState::Rest;
+        self.state = CompoundState::Rest;
         match self.style {
             YamlStyle::Block => self.ser.write_after_block_elem()?,
             YamlStyle::Explicit => self.ser.writer.writeln()?,
@@ -898,11 +903,11 @@ where
             YamlStyle::Block | YamlStyle::Explicit => {
                 self.ser.ensure_indent()?;
             }
-            YamlStyle::Flow if !self.info.is_first() => {
+            YamlStyle::Flow if !self.is_first() => {
                 self.ser.writer.write_ascii(", ")?;
             }
             YamlStyle::Flow => {
-                self.info.state = CompoundState::Rest;
+                self.state = CompoundState::Rest;
             }
         }
         Ok(())

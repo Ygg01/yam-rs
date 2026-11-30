@@ -270,13 +270,3 @@ fn test_yaml_round_trip(#[case] input: OneEnumToHoldThemAll) {
     let actual_enum: OneEnumToHoldThemAll = from_str(&str).unwrap();
     assert_eq!(actual_enum, input);
 }
-
-// TODO REMOVE
-// #[test]
-// fn test_todo() {
-//     let input = OneEnumToHoldThemAll::VariantSeq(vec![]);
-//     let yaml: Yaml = to_yaml(input.clone()).unwrap();
-//     let str  = to_string(&yaml).expect("Expected to serialize");
-//     let actual_enum: OneEnumToHoldThemAll= from_str(&str).unwrap();
-//     assert_eq!(actual_enum, input);
-// }
