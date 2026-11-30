@@ -1,7 +1,7 @@
 use crate::node::{Yaml, YamlData, YamlScalar};
 use crate::prelude::{ToMut, ToMutStr, YamlDocAccess, YamlEntry};
 use crate::serde::de::DeYamlError;
-use alloc::string::ToString;
+use alloc::string::{String, ToString};
 use alloc::vec;
 use alloc::vec::Vec;
 use core::fmt::Formatter;
@@ -299,21 +299,8 @@ where
     }
 }
 
-impl<'de: 'yaml, 'yaml, F, I, S> IntoDeserializer<'de, DeYamlError> for Yaml<'yaml, F, I, S>
-where
-    F: Copy + ToMut<f64> + PartialEq,
-    I: Copy + ToMut<i64> + PartialEq,
-    S: Clone + ToMutStr<'yaml> + PartialEq,
-{
-    type Deserializer = Self;
-
-    fn into_deserializer(self) -> Self::Deserializer {
-        todo!()
-    }
-}
-
 struct YamEnumDeserializer<'yaml, F, I, S> {
-    variant: Yaml<'yaml, F, I, S>,
+    variant: String,
     value: Option<Yaml<'yaml, F, I, S>>,
 }
 
@@ -338,36 +325,59 @@ where
 
 struct VariantDeserializer<'yaml, F, I, S>(Option<Yaml<'yaml, F, I, S>>);
 
-impl<'de, 'yaml, F, I, S> VariantAccess<'de> for VariantDeserializer<'yaml, F, I, S> {
+impl<'de: 'yaml, 'yaml, F, I, S> VariantAccess<'de> for VariantDeserializer<'yaml, F, I, S>
+where
+    F: Copy + ToMut<f64> + PartialEq,
+    I: Copy + ToMut<i64> + PartialEq,
+    S: Clone + ToMutStr<'yaml> + PartialEq,
+{
     type Error = DeYamlError;
 
     fn unit_variant(self) -> Result<(), Self::Error> {
-        todo!()
+        match self.0 {
+            Some(val) => Deserialize::deserialize(val),
+            None => Ok(()),
+        }
     }
 
     fn newtype_variant_seed<T>(self, seed: T) -> Result<T::Value, Self::Error>
     where
         T: DeserializeSeed<'de>,
     {
-        todo!()
+        match self.0 {
+            Some(value) => seed.deserialize(value),
+            None => Err(DeYamlError::InvalidType),
+        }
     }
 
-    fn tuple_variant<V>(self, len: usize, visitor: V) -> Result<V::Value, Self::Error>
+    fn tuple_variant<V>(self, _len: usize, visitor: V) -> Result<V::Value, Self::Error>
     where
         V: Visitor<'de>,
     {
-        todo!()
+        match self.0 {
+            Some(Yaml(YamlData::Sequence(vec))) => {
+                if vec.is_empty() {
+                    visitor.visit_unit()
+                } else {
+                    visit_sequence(vec, visitor)
+                }
+            }
+            _ => Err(DeYamlError::InvalidType),
+        }
     }
 
     fn struct_variant<V>(
         self,
-        fields: &'static [&'static str],
+        _fields: &'static [&'static str],
         visitor: V,
     ) -> Result<V::Value, Self::Error>
     where
         V: Visitor<'de>,
     {
-        todo!()
+        match self.0 {
+            Some(Yaml(YamlData::Mapping(map))) => visit_entries(map, visitor),
+            _ => Err(DeYamlError::InvalidType),
+        }
     }
 }
 
@@ -514,8 +524,8 @@ where
 
     fn deserialize_enum<V>(
         self,
-        name: &'static str,
-        variants: &'static [&'static str],
+        _name: &'static str,
+        _variants: &'static [&'static str],
         visitor: V,
     ) -> Result<V::Value, Self::Error>
     where
@@ -524,19 +534,22 @@ where
         match self.0 {
             YamlData::Scalar(YamlScalar::String(v)) => visitor.visit_enum({
                 YamEnumDeserializer::<FLOAT, INT, STR> {
-                    variant: Yaml::from_string(v.as_str()),
+                    variant: v.into_string(),
                     value: None,
                 }
             }),
-            YamlData::Mapping(mapp) => {
+            YamlData::Mapping(mut mapp) => {
                 if mapp.len() != 1 {
                     return Err(DeYamlError::ExpectedVariantKey);
                 }
-                let x = mapp[0].clone();
+                let entry = match mapp.pop() {
+                    Some(x) => x,
+                    None => return Err(DeYamlError::ExpectedVariantKey),
+                };
 
                 visitor.visit_enum(YamEnumDeserializer::<FLOAT, INT, STR> {
-                    variant: x.key,
-                    value: Some(x.value),
+                    variant: entry.key.into_string().unwrap(),
+                    value: Some(entry.value),
                 })
             }
             _ => Err(DeYamlError::InvalidType),
@@ -556,41 +569,5 @@ where
     {
         drop(self);
         visitor.visit_unit()
-    }
-}
-
-impl<'de, 'yaml, F, I, S> Deserializer<'de> for &YamlEntry<'yaml, Yaml<'yaml, F, I, S>> {
-    type Error = DeYamlError;
-
-    forward_to_deserialize_any! {
-        bool i8 i16 i32 i64 i128 u8 u16 u32 u64 u128 f32 f64 char str string
-        bytes byte_buf option unit unit_struct newtype_struct seq tuple
-        tuple_struct map struct identifier
-    }
-
-    fn deserialize_any<V>(self, visitor: V) -> Result<V::Value, Self::Error>
-    where
-        V: Visitor<'de>,
-    {
-        todo!()
-    }
-
-    fn deserialize_enum<V>(
-        self,
-        name: &'static str,
-        variants: &'static [&'static str],
-        visitor: V,
-    ) -> Result<V::Value, Self::Error>
-    where
-        V: Visitor<'de>,
-    {
-        todo!()
-    }
-
-    fn deserialize_ignored_any<V>(self, visitor: V) -> Result<V::Value, Self::Error>
-    where
-        V: Visitor<'de>,
-    {
-        todo!()
     }
 }
