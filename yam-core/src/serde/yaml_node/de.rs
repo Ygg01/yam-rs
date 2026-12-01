@@ -517,7 +517,6 @@ where
     {
         match self.0 {
             YamlData::Mapping(entries) => visit_entries(entries, visitor),
-            YamlData::Sequence(seq) => visit_sequence(seq, visitor),
             _ => Err(DeYamlError::InvalidType),
         }
     }

@@ -1,7 +1,10 @@
 use rstest::rstest;
 use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
 use std::fmt::Error;
-use yam_core::prelude::{Yaml, YamlDocAccess, YamlFormatter};
+
+use yam_core::node::YamlData;
+use yam_core::prelude::{Yaml, YamlDocAccess, YamlEntry, YamlFormatter};
 use yam_core::serde::{from_yaml, to_yaml};
 use yam_core::{from_str, to_formatted_string};
 use yam_test_bench::{OneEnumToHoldThemAll, Person};
@@ -268,4 +271,64 @@ fn test_yaml_round_trip(#[case] input: OneEnumToHoldThemAll) {
     let yaml: Yaml = to_yaml(input.clone()).unwrap();
     let actual_enum: OneEnumToHoldThemAll = from_yaml(yaml).unwrap();
     assert_eq!(actual_enum, input);
+}
+
+#[test]
+fn test_yaml_round_trip_newtype_struct() {
+    #[derive(Clone, Serialize, Deserialize)]
+    struct VecHolder(Vec<i8>);
+
+    let input = VecHolder(vec![2, 3]);
+    let yaml: Yaml = to_yaml(input.clone()).unwrap();
+    let expected_vec_holder: VecHolder = from_yaml(yaml).unwrap();
+    assert_eq!(expected_vec_holder.0, input.0);
+}
+#[test]
+fn test_yaml_round_trip_tuple_struct() {
+    #[derive(Clone, Serialize, Deserialize)]
+    struct Rgb(u8, u8);
+
+    let input = Rgb(2, 3);
+    let yaml: Yaml = to_yaml(input.clone()).unwrap();
+    let expected_rgb: Rgb = from_yaml(yaml).unwrap();
+    assert_eq!(expected_rgb.0, input.0);
+    assert_eq!(expected_rgb.1, input.1);
+}
+
+#[test]
+fn test_yaml_round_trip_enum_str_and_map() {
+    #[derive(Clone, Serialize, Deserialize, PartialEq, Debug)]
+    enum Test {
+        Empty,
+        HasVec(Vec<i8>),
+    }
+    let yaml: Yaml = Yaml::from_str("Empty");
+    let expected_empty: Test = from_yaml(yaml).unwrap();
+    let actual = Test::Empty;
+    assert_eq!(expected_empty, actual);
+
+    let yaml: Yaml = Yaml(YamlData::Mapping(vec![YamlEntry::new(
+        Yaml::from_str("HasVec"),
+        Yaml::from(vec![Yaml::from_integer(-3), Yaml::from_integer(-2)]),
+    )]));
+    let expected_empty: Test = from_yaml(yaml).unwrap();
+    let actual = Test::HasVec(vec![-3, -2]);
+    assert_eq!(expected_empty, actual);
+}
+
+#[test]
+fn test_yaml_round_trip_unit_struct() {
+    #[derive(Clone, Serialize, Deserialize, PartialEq, Debug)]
+    struct UnitStrct;
+
+    let yaml: Yaml = Yaml::null();
+    let expected_unit_strct: UnitStrct = from_yaml(yaml).unwrap();
+    assert_eq!(expected_unit_strct, UnitStrct);
+}
+#[test]
+fn test_yaml_round_trip_map() {
+    let yaml: Yaml = from_str("{ a: b, c: d}").unwrap();
+    let map: HashMap<String, String> = from_yaml(yaml).unwrap();
+    assert_eq!(map["a"], "b");
+    assert_eq!(map["c"], "d");
 }
