@@ -20,8 +20,7 @@ mod loader;
 #[cfg(feature = "serde")]
 mod serde;
 
-use yam_parser::Marker;
-pub use yam_parser::{Span, Tag};
+pub use yam_parser::{Marker, Span, Tag};
 
 ///
 /// Represents the different types of nodes that can exist in a data structure or a parsing scenario.

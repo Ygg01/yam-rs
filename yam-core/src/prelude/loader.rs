@@ -173,7 +173,7 @@ where
     /// # Example
     /// ```rust
     /// use yam_core::prelude::{Yaml, YamLoader};
-    /// use yam_core::parsing::{YamParser};
+    /// use yam_parser::YamParser;
     ///
     /// let mut parser = YamParser::new_from_str("a: b");
     ///
@@ -216,7 +216,6 @@ where
     ///
     /// # Example
     /// ```rust
-    /// use yam_core::parsing::{YamParser};
     /// use yam_core::prelude::{Yaml, YamLoader, YamlDocAccess};
     ///
     /// let yaml_input = r#"
@@ -315,7 +314,7 @@ where
     ///
     /// # Example
     /// ```
-    /// use yam_core::parsing::YamParser;
+    /// use yam_parser::YamParser;
     /// use yam_core::prelude::*;
     ///
     /// let yaml_input = r#"
@@ -373,7 +372,8 @@ where
     ///
     /// # Example
     /// ```rust
-    /// use yam_core::prelude::{YamLoader, Yaml, InMemSource};
+    /// use yam_core::prelude::{YamLoader, Yaml};
+    /// use yam_parser::source::InMemSource;
     ///
     /// let input = InMemSource::new("---\nkey: value\n");
     /// match YamLoader::<Yaml>::load_single_source(input) {

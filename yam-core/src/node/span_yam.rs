@@ -36,8 +36,7 @@ use yam_parser::{Marker, YamlError};
 ///
 /// # Example Usage
 /// ```rust
-/// use yam_core::node::{SpanYam, YamlScalar};
-/// use yam_core::prelude::{YamlData, Span, Marker};
+/// use yam_core::prelude::{YamlData, SpanYam, Span, Marker, YamlScalar};
 ///
 /// let span = Span::new(Marker::new(0, 1, 1), Marker::new(5, 6, 1)); // Represents a span from 0 to 10 in the source.
 /// let yaml_data = YamlData::Scalar(YamlScalar::Bool(false));

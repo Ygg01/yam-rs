@@ -8,7 +8,7 @@ repository = "https://github.com/Ygg01/yam-rs"
 
 description = "Pure Rust YAML reader and writer (to be added)"
 categories = ["parsing"]
-keywords = ["yaml", "parser"]
+keywords = ["yaml", "parser", "serde"]
 license = "LGPL-3.0-only"
 readme = "../README.md"
 authors = [
@@ -35,14 +35,14 @@ serde = { version = "1.0.229", features = ["derive"] }
 
 
 [features]
-default = []
+default = ["serde"]
 comment = ["yam-parser/comment"]
 serde = [
     "serde_core", "unicode-segmentation"
 ]
 
 [[example]]
-name = "simple_parse"
+name = "simple_loader"
 
 [[example]]
 name = "simple_emitter"

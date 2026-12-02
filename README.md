@@ -11,7 +11,7 @@ the [YAML 1.2.2](https://yaml.org/spec/1.2.2/) test suite.
 - You need a `no_std` zero-copy YAML parser
 - With few dependencies (currently `yam-core` only needs `fearless_simd` and its `libm` dependency)
 - With spans and comment support (see `comments` feature in `yam-core`)
-- If you need to serialize structs to and from YAML (use `yam-serde`) with minimal dependencies (only uses `serde_core` and
+- If you need to serialize structs to and from YAML (use `serde` feature) with minimal dependencies (only uses `serde_core` and
   `unicode-segmentation`)
 
 ## Why not use it?
@@ -25,7 +25,7 @@ the [YAML 1.2.2](https://yaml.org/spec/1.2.2/) test suite.
 To add yam to your project
 
 ```sh 
-cargo add yam-core #or `yam-serde`
+cargo add yam-core
 ```
 
 ## Parsing example
