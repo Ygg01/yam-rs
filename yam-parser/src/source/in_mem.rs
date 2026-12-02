@@ -1,9 +1,8 @@
-use crate::parsing::Source;
+use crate::parsing::SkipTabs;
 use crate::parsing::char_utils::{
     LO_BYTES, eq_byte_mask, is_blank_or_breakz, is_break, is_flow, len_until,
 };
-use crate::parsing::scanner::SkipTabs;
-use crate::parsing::source::shared_skip_ws_to_eol;
+use crate::source::{Source, shared_skip_ws_to_eol};
 use alloc::vec::Vec;
 use core::cmp::min;
 

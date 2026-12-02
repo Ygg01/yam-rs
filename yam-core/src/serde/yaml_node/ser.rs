@@ -1,6 +1,5 @@
 use crate::binary::encode_as_base64;
 use crate::node::{Yaml, YamlData, YamlScalar};
-use crate::parsing::Tag;
 use crate::prelude::{ToMut, ToMutStr, YamlDocAccess, YamlEntry};
 use crate::serde::to_yaml;
 use alloc::borrow::Cow;
@@ -15,6 +14,7 @@ use serde_core::ser::{
     SerializeTupleStruct, SerializeTupleVariant,
 };
 use serde_core::{Serialize, Serializer};
+use yam_parser::Tag;
 
 impl<'de, FLOAT, INT, STR> Serialize for Yaml<'de, FLOAT, INT, STR>
 where

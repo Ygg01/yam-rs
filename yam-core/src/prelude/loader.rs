@@ -1,12 +1,11 @@
 use crate::node::yaml_data::YamlData;
-use crate::parsing;
-use crate::parsing::{Event, ScalarValue, SpanEventReceiver};
-use crate::parsing::{InMemSource, Tag};
-use crate::prelude::{IsEmpty, Source, Span, YamlDocAccess, YamlEntry, YamlError, YamlScalar};
+use crate::prelude::{IsEmpty, Span, YamlDocAccess, YamlEntry, YamlScalar};
 use alloc::borrow::Cow;
 use alloc::collections::BTreeMap;
 use alloc::vec::Vec;
 use core::marker::PhantomData;
+use yam_parser::source::{InMemSource, Source};
+use yam_parser::{Event, ScalarValue, SpanEventReceiver, Tag, YamParser, YamlError};
 
 /// A struct responsible for loading and parsing YAML documents, while maintaining
 /// internal state for tracking document structure and node relationships.
@@ -190,7 +189,7 @@ where
     /// }
     /// ```
     pub fn load_from_parser<I: Source>(
-        parser: &mut parsing::YamParser<'input, I>,
+        parser: &mut YamParser<'input, I>,
     ) -> Result<Vec<Node>, YamlError> {
         let mut loader = YamLoader::default();
         parser.load(&mut loader, true)?;
@@ -239,7 +238,7 @@ where
     /// ```
     pub fn load_from<S: AsRef<str>>(input: S) -> Result<Vec<Node>, YamlError> {
         let mut event_listener = YamLoader::default();
-        let mut parser = parsing::YamParser::new(InMemSource::new(input.as_ref()));
+        let mut parser = YamParser::new(InMemSource::new(input.as_ref()));
         parser.load(&mut event_listener, true)?;
         Ok(event_listener.docs)
     }
@@ -288,7 +287,7 @@ where
     ///
     pub fn load_single<S: AsRef<str>>(input: S) -> Result<Node, YamlError> {
         let mut event_listener = YamLoader::default();
-        let mut parser = parsing::YamParser::new(InMemSource::new(input.as_ref()));
+        let mut parser = YamParser::new(InMemSource::new(input.as_ref()));
         parser.load(&mut event_listener, false)?;
         event_listener
             .docs
@@ -336,7 +335,7 @@ where
     /// documents beyond the first will be ignored.
     ///
     pub fn load_single_from_parser<I: Source>(
-        parser: &mut parsing::YamParser<'input, I>,
+        parser: &mut YamParser<'input, I>,
     ) -> Result<Node, YamlError> {
         let mut event_listener = YamLoader::default();
         parser.load(&mut event_listener, false)?;
@@ -389,7 +388,7 @@ where
     ///
     pub fn load_single_source<I: Source>(input: I) -> Result<Node, YamlError> {
         let mut event_listener = YamLoader::default();
-        let mut parser = parsing::YamParser::new(input);
+        let mut parser = YamParser::new(input);
         parser.load(&mut event_listener, false)?;
         event_listener
             .docs

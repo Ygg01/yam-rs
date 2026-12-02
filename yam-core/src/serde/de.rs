@@ -1,3 +1,6 @@
+use crate::binary;
+use crate::binary::DecodeError;
+use crate::prelude::YamlScalar;
 use alloc::borrow::Cow;
 use alloc::format;
 use alloc::string::{String, ToString};
@@ -7,12 +10,8 @@ use serde_core::de::{
     Visitor,
 };
 use serde_core::{de, forward_to_deserialize_any};
-
-use crate::binary;
-use crate::binary::DecodeError;
-use crate::parsing::parser_iter::YamEvent;
-use crate::parsing::{InMemSource, ScalarValue, YamParserIter};
-use crate::prelude::{Source, YamlScalar};
+use yam_parser::source::{InMemSource, Source};
+use yam_parser::{ScalarValue, YamEvent, YamParserIter};
 
 pub(crate) struct YamIterDeserializer<'de, R>
 where
@@ -568,7 +567,7 @@ mod test {
         }
 
         let ex = r#"{ a: "x",  b: [2.0, 3.1, -1.2] }"#;
-        let deserialized: Ex = crate::from_str(ex).unwrap();
+        let deserialized: Ex = from_str(ex).unwrap();
         assert_eq!(deserialized.a, "x");
         assert_eq!(deserialized.b, vec![2.0, 3.1, -1.2]);
     }
@@ -580,11 +579,11 @@ mod test {
             a: Option<String>,
         }
         let input = r"a: !!null";
-        let deserialized: Ex = crate::from_str(input).unwrap();
+        let deserialized: Ex = from_str(input).unwrap();
         assert_eq!(deserialized.a, None);
 
         let input = r"a: !!null null";
-        let deserialized2: Ex = crate::from_str(input).unwrap();
+        let deserialized2: Ex = from_str(input).unwrap();
         assert_eq!(deserialized2.a, None);
     }
 
@@ -595,7 +594,7 @@ mod test {
             a: Option<f32>,
         }
         let input = r"a: 3";
-        let deserialized: Ex = crate::from_str(input).unwrap();
+        let deserialized: Ex = from_str(input).unwrap();
         assert_eq!(deserialized.a, Some(3.0));
     }
 
@@ -611,19 +610,19 @@ mod test {
 
         let j = r#"{ Unit }"#;
         let expected = E::Unit;
-        assert_eq!(expected, crate::from_str(j).unwrap());
+        assert_eq!(expected, from_str(j).unwrap());
 
         let j = r#"{ Newtype: 1 }"#;
         let expected = E::Newtype(1.0);
-        assert_eq!(expected, crate::from_str(j).unwrap());
+        assert_eq!(expected, from_str(j).unwrap());
 
         let j = r#"{"Tuple":[1,2]}"#;
         let expected = E::Tuple(1, 2);
-        assert_eq!(expected, crate::from_str(j).unwrap());
+        assert_eq!(expected, from_str(j).unwrap());
 
         let j = r#"{"Struct":{"a":1}}"#;
         let expected = E::Struct { a: 1 };
-        assert_eq!(expected, crate::from_str(j).unwrap());
+        assert_eq!(expected, from_str(j).unwrap());
     }
 
     #[test]
@@ -643,7 +642,7 @@ mod test {
     address:
     "#;
 
-        let person: Person = crate::from_str(data).expect("Yaml to be parsed!");
+        let person: Person = from_str(data).expect("Yaml to be parsed!");
         assert_eq!(person.name, "John Smith");
         assert_eq!(person.address, None);
         assert_eq!(person.phones, vec!["+44 1234567", "+32 2345678"]);

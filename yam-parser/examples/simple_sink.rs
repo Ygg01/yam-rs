@@ -1,6 +1,6 @@
-extern crate yam_core;
+extern crate yam_parser;
 
-use yam_core::parsing::{Event, EventReceiver, YamParser};
+use yam_parser::{Event, EventReceiver, YamParser};
 
 struct EventSink<'input> {
     events: Vec<Event<'input>>,

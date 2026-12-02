@@ -1,4 +1,3 @@
-use crate::parsing::is_valid_literal_block_scalar;
 use crate::prelude::{IsEmpty, MappingLike, SequenceLike, ToMutStr, YamlDocAccess, YamlScalar};
 use crate::prelude::{ToMut, YamlData};
 use crate::prelude::{Yaml, YamlEntry};
@@ -7,6 +6,7 @@ use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 use core::fmt::{Error, Write};
 use core::marker::PhantomData;
+use yam_parser::is_valid_literal_block_scalar;
 
 pub struct YamlWriter<W> {
     /// Writer that outputs data

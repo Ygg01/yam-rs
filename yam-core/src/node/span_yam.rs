@@ -1,6 +1,6 @@
 use crate::prelude::{
-    IsEmpty, Marker, NodeType, Span, Tag, ToMut, ToMutStr, YamLoader, YamlAccessError, YamlData,
-    YamlDocAccess, YamlEntry, YamlError, YamlScalar,
+    IsEmpty, NodeType, Span, Tag, ToMut, ToMutStr, YamLoader, YamlAccessError, YamlData,
+    YamlDocAccess, YamlEntry, YamlScalar,
 };
 use alloc::borrow::Cow;
 use alloc::boxed::Box;
@@ -8,6 +8,7 @@ use alloc::string::String;
 use alloc::vec::Vec;
 use core::marker::PhantomData;
 use core::ops::{Index, IndexMut};
+use yam_parser::{Marker, YamlError};
 
 ///
 /// A structure representing a YAML node with an associated source code span.

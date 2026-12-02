@@ -4,9 +4,9 @@ use std::borrow::Cow;
 use std::collections::HashMap;
 use std::ops::{Index, IndexMut};
 use yam_core::node::{SpanYam, Yaml, YamlScalar};
-use yam_core::parsing::Tag;
 use yam_core::prelude::{YamLoader, YamlDocAccess};
 use yam_core::serde::to_yaml;
+use yam_parser::Tag;
 
 const SIMPLE_SEQ: &str = "[a, b]";
 const SIMPLE_MAP: &str = "{0: a, 1: b}";

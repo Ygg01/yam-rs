@@ -5,11 +5,11 @@
 //! YAML objects.
 
 use crate::parsing::scanner::{Token, YamScanner};
-pub(crate) use crate::parsing::source::Source;
-use crate::parsing::source::byte_buf::BufferedBytesSourceIter;
-use crate::parsing::source::in_mem::InMemSource;
-use crate::parsing::{BufBytesSource, Tag, TokenType};
-use crate::prelude::{Marker, ScalarType, Span, YamlError};
+use crate::parsing::{Tag, TokenType};
+use crate::source::Source;
+use crate::source::byte_buf::{BufBytesSource, BufferedBytesSourceIter};
+use crate::source::in_mem::InMemSource;
+use crate::{Marker, ScalarType, Span, YamlError};
 use alloc::{
     borrow::Cow,
     collections::BTreeMap,
@@ -92,10 +92,12 @@ impl<'input> ScalarValue<'input> {
         if v.is_empty() || v == "null" {
             return true;
         }
+
         if tag.is_yaml_core_schema() {
-            return v == "~" || v == "null";
+            return v == "~";
         }
-        false
+
+        tag.is_null()
     }
 }
 

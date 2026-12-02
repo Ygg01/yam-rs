@@ -2,9 +2,10 @@ mod eq;
 mod from;
 mod yam_access;
 
-use crate::prelude::{YamLoader, YamlData, YamlError};
+use crate::prelude::{YamLoader, YamlData};
 use alloc::borrow::Cow;
 use alloc::vec::Vec;
+use yam_parser::YamlError;
 
 ///
 /// Basic borrowed YAML data structure.

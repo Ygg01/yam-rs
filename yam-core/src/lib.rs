@@ -7,11 +7,6 @@
 //! cargo add yam-core
 //! ```
 //!
-//! Or if you want the `std` compatible crate use:
-//! ```sh
-//! cargo add yam-std
-//! ```
-//!
 //! # Minimal examples
 //! ```rust
 //! use yam_core::prelude::{Yaml, YamLoader};
@@ -36,7 +31,6 @@ pub use lazy_expander::{Expanable, LazyExpander, LazyExpanderMap, LazyExpanderVe
 pub mod emitter;
 mod lazy_expander;
 pub mod node;
-pub mod parsing;
 pub mod prelude;
 
 #[cfg(feature = "serde")]

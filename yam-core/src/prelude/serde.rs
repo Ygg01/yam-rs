@@ -1,7 +1,7 @@
-use crate::prelude::ScalarType;
 use crate::serde::NullFormat;
 use crate::serde::ser::{FlowStyle, YamlStyle};
 use alloc::borrow::Cow;
+use yam_parser::ScalarType;
 
 #[cfg(feature = "serde")]
 #[derive(Debug, PartialEq)]

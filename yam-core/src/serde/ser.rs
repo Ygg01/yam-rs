@@ -1,6 +1,6 @@
 use crate::binary;
 use crate::emitter::YamlWriter;
-use crate::prelude::{ScalarType, YamlFormatter};
+use crate::prelude::YamlFormatter;
 use crate::serde::escape_str::{CanBeScalar, escape_double_quotes, escape_single_quotes};
 use alloc::string::{String, ToString};
 use alloc::vec::Vec;
@@ -12,6 +12,7 @@ use ser::{SerializeSeq, Serializer};
 use serde_core::ser::{SerializeMap, SerializeStructVariant};
 pub(crate) use serde_core::{Serialize, ser};
 use unicode_segmentation::UnicodeSegmentation;
+use yam_parser::ScalarType;
 
 trait YamlWhitespace {
     fn is_splittable_ws(&self) -> bool;
@@ -1105,7 +1106,7 @@ where
 #[cfg(test)]
 mod test {
     use crate::node::SpanYam;
-    use crate::prelude::{Marker, ScalarType, Span, YamLoader, YamlDocAccess};
+    use crate::prelude::{Span, YamLoader, YamlDocAccess};
     use crate::serde::ser::FlowStyle;
     use crate::serde::{NullFormat, YamlFormatter};
     use crate::to_formatted_string;
@@ -1114,6 +1115,7 @@ mod test {
     use alloc::vec;
     use core::fmt::Error;
     use serde::Serialize;
+    use yam_parser::{Marker, ScalarType};
 
     fn assert_eq_strings(result: Result<String, Error>, correct: &str) {
         assert_eq!(result, Ok(correct.to_string()));

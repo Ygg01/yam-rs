@@ -2,10 +2,11 @@ use crate::parsing::char_utils::{
     as_hex, is_alpha, is_anchor_char, is_blank, is_blank_or_break, is_blank_or_breakz, is_break,
     is_breakz, is_flow, is_tag_char, is_uri_char,
 };
-use crate::parsing::source::Source;
-use crate::parsing::{ChompIndicator, ScanResult, TokenType, YamlResult};
-use crate::prelude::ScalarType::Plain;
-use crate::prelude::{Marker, ScalarType, Span, YamlError};
+use crate::parsing::{ChompIndicator, TokenType};
+
+use crate::ScalarType::Plain;
+use crate::source::Source;
+use crate::{Marker, ScalarType, ScanResult, Span, YamlError, YamlResult};
 use alloc::borrow::Cow;
 use alloc::collections::VecDeque;
 use alloc::format;

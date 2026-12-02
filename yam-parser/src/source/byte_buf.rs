@@ -1,7 +1,6 @@
 use crate::parsing::char_utils::is_break;
-use crate::parsing::scanner::SkipTabs;
-use crate::parsing::source::shared_skip_ws_to_eol;
-use crate::parsing::{Source, char_utils::is_blank_or_breakz};
+use crate::parsing::{SkipTabs, char_utils::is_blank_or_breakz};
+use crate::source::{Source, shared_skip_ws_to_eol};
 use alloc::boxed::Box;
 use alloc::vec::Vec;
 use core::iter::Copied;
@@ -355,9 +354,9 @@ where
 
 #[cfg(test)]
 mod tests {
-    use crate::parsing::Source;
-    use crate::parsing::scanner::SkipTabs;
-    use crate::parsing::source::byte_buf::{BUF_MAX_LEN, BufBytesSource};
+    use crate::parsing::SkipTabs;
+    use crate::source::Source;
+    use crate::source::byte_buf::{BUF_MAX_LEN, BufBytesSource};
     use alloc::vec::Vec;
 
     pub const BLOCK_MULTI_INPUT: &str = r"    word1

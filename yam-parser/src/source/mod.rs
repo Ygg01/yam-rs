@@ -4,9 +4,12 @@ pub(crate) mod in_mem;
 use crate::parsing::char_utils::{
     is_alpha, is_blank, is_blank_or_breakz, is_break, is_breakz, is_flow,
 };
-use crate::parsing::scanner::SkipTabs;
-use crate::parsing::source::byte_buf::BUF_MAX_LEN;
+
+use crate::parsing::SkipTabs;
+use crate::source::byte_buf::BUF_MAX_LEN;
 use alloc::vec::Vec;
+pub use byte_buf::BufBytesSource;
+pub use in_mem::InMemSource;
 
 ///
 /// A trait that defines a source of input data, with methods for peeking, skipping,
@@ -368,10 +371,10 @@ pub(crate) fn shared_skip_ws_to_eol<T: Source>(
 
 #[cfg(test)]
 mod test {
-    use crate::parsing::Source;
-    use crate::parsing::scanner::SkipTabs;
-    use crate::parsing::source::byte_buf::BufBytesSource;
-    use crate::parsing::source::in_mem::InMemSource;
+    use crate::parsing::SkipTabs;
+    use crate::source::Source;
+    use crate::source::byte_buf::BufBytesSource;
+    use crate::source::in_mem::InMemSource;
 
     const TEST_STR: &str = "                                      \
                                     \n                     \

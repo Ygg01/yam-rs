@@ -1,6 +1,7 @@
-use crate::parsing::source::in_mem::InMemSource;
-use crate::parsing::{Event, ScalarValue, Source, Tag, YamParser};
-use crate::prelude::YamlError;
+use crate::YamlError;
+use crate::parsing::{Event, ScalarValue, Tag, YamParser};
+use crate::source::Source;
+use crate::source::in_mem::InMemSource;
 use alloc::borrow::Cow;
 use core::ops::ControlFlow;
 

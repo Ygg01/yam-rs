@@ -1,5 +1,6 @@
 use rstest::rstest;
-use yam_core::parsing::{BufBytesSource, YamParser};
+use yam_parser::source::BufBytesSource;
+use yam_parser::YamParser;
 
 const NESTED_YAML: &str = include_str!("../benches/nested.yaml");
 const BIG_TEXT: &str = include_str!("../benches/big_text.yaml");

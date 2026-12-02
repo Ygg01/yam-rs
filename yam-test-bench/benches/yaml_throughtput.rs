@@ -1,7 +1,8 @@
 use criterion::{criterion_group, criterion_main, Criterion, Throughput};
 use std::hint::black_box;
 use std::time::Duration;
-use yam_core::parsing::{BufBytesSource, YamParser};
+use yam_parser::source::BufBytesSource;
+use yam_parser::YamParser;
 use yam_test_bench::{write_str_from_event, FormatOpts};
 
 const NESTED_YAML: &str = include_str!("nested.yaml");

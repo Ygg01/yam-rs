@@ -3,6 +3,7 @@
 [workspace]
 members = [
     "yam-core",
+    "yam-parser",
     "yam-test-bench"
 ]
 default-members = [

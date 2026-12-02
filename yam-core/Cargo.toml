@@ -26,7 +26,7 @@ exclude =[
 [lib]
 
 [dependencies]
-fearless_simd = { version = "1.2.0", features = ["libm"] }
+yam-parser = { path = "../yam-parser" }
 serde_core = { version = "1.0.228", default-features = false, optional = true }
 unicode-segmentation = { version = "1.13.3", optional = true }
 
@@ -36,7 +36,7 @@ serde = { version = "1.0.229", features = ["derive"] }
 
 [features]
 default = []
-comment = []
+comment = ["yam-parser/comment"]
 serde = [
     "serde_core", "unicode-segmentation"
 ]
@@ -47,5 +47,4 @@ name = "simple_parse"
 [[example]]
 name = "simple_emitter"
 
-[[example]]
-name = "simple_sink"
+

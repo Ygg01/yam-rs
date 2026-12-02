@@ -1,24 +1,20 @@
 //! Module dealing with parsing YAML documents into a series of events.
 //!
-mod char_utils;
+pub(crate) mod char_utils;
 mod parser;
 pub mod parser_iter;
 mod scanner;
-mod source;
 
-use crate::prelude::{ScalarType, YamlError};
+use crate::ScalarType;
 use alloc::borrow::Cow;
 use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 use core::fmt;
 use core::fmt::{Display, Formatter};
-pub use parser::EventReceiver;
-pub use parser::SpanEventReceiver;
-pub use parser::{Event, ScalarValue, YamParser};
-pub use parser_iter::YamParserIter;
-pub use source::Source;
-pub use source::byte_buf::BufBytesSource;
-pub use source::in_mem::InMemSource;
+
+pub use parser::{Event, EventReceiver, ScalarValue, SpanEventReceiver, YamParser};
+pub use parser_iter::{YamEvent, YamParserIter};
+pub(crate) use scanner::SkipTabs;
 
 ///
 /// Represents the different types of tokens that can be encountered in the input stream.
@@ -95,51 +91,6 @@ pub enum ChompIndicator {
     Clip,
     /// `+` final line break and any trailing empty lines are considered to be part of the scalar’s content
     Keep,
-}
-
-///
-/// Represents the type of directives that can be encountered.
-///
-/// * `Tag` - Represents a Tag directive, which is used to associate a handle with a URI prefix for shorthand node tags in YAML.
-/// * `Reserved` - Represents a reserved directive type, which is not defined by the YAML 1.2 specification but is reserved for future use or custom extensions.
-///
-///
-#[derive(Copy, Clone, PartialEq)]
-pub enum DirectiveType {
-    /// Represents a YAML directive, typically used to define version or encoding information in a YAML document. For examples:
-    /// ```yaml
-    /// %YAML 1.1
-    /// #^------^
-    /// ```
-    Yaml,
-    /// Represents a Tag directive, which is used to associate a handle with a URI prefix for shorthand node tags in YAML. For examples:
-    /// ```yaml
-    /// %TAG ! !foo
-    /// #^--------^
-    /// ```
-    Tag,
-    /// Anything eles that might appear in directive.
-    Reserved,
-}
-
-/// A specialized `Result` type where the error is hard-wired to [`YamlError`].
-pub type YamlResult<T> = Result<T, YamlError>;
-/// A result often returned by the `YamlScanner`. It's hard-wired to [`YamlError`].
-pub type ScanResult = Result<(), YamlError>;
-
-/// Check if the string can be expressed a valid literal block scalar.
-/// The YAML spec supports all literals except `#xFEFF`:
-/// ```no_compile
-///     #x9 | #xA | [#x20-#x7E]                /* 8 bit */
-///   | #x85 | [#xA0-#xD7FF] | [#xE000-#xFFFD] /* 16 bit */
-///   | [#x10000-#x10FFFF]                     /* 32 bit */
-/// ```
-#[inline]
-#[doc(hidden)]
-#[must_use]
-pub fn is_valid_literal_block_scalar(string: &str) -> bool {
-    string.chars().all(|character: char|
-        matches!(character, '\t' | '\n' | '\x20'..='\x7e' | '\u{0085}' | '\u{00a0}'..='\u{d7fff}'))
 }
 
 /// Represents a YAML tag, which is typically used to denote the data type of a value.

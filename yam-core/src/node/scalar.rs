@@ -1,7 +1,6 @@
-use crate::parsing::ScalarValue;
-use crate::prelude::{ScalarType, Tag};
 use alloc::borrow::Cow;
 use core::marker::PhantomData;
+use yam_parser::{ScalarType, ScalarValue, Tag};
 
 /// An enumeration representing a YAML scalar value.
 ///
