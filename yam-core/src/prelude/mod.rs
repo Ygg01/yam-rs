@@ -73,7 +73,7 @@ pub enum YamlAccessError {
 /// ## Construction Methods
 /// These methods construct the Node for given input.
 /// - [`bad_value() -> Self`](YamlDocAccess::bad_value): Creates a node with bad value. If encountered it signals an error.
-///   It serializes into an empty value much like [`null()`]
+///   It serializes into an empty value much like [`YamlDocAccess::null`]
 /// - [`null() -> Self`](YamlDocAccess::null): Creates a node with a missing value (i.e., null).
 /// - [`from_bool(bool) -> Self`](YamlDocAccess::from_bool): Creates a node based on a [`bool`] value.
 /// - [`from_char(bool) -> Self`](YamlDocAccess::from_char): Creates a node based on a [`char`] value. It serializes into a string.

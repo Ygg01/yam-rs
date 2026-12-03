@@ -1,7 +1,7 @@
 //! YAML 1.2 parser based on [Saphyr-rs](https://docs.rs/saphyr/latest/saphyr/)
 //!
 //! # Usage
-//! To add [yam-rs](https://github.com/Ygg01/yam-rs) to your project’s `Cargo.toml`:
+//! To add [yam-core](https://github.com/Ygg01/yam-rs) to your project’s `Cargo.toml`:
 //!
 //! ```sh
 //! cargo add yam-core
@@ -20,7 +20,7 @@
 //!
 //! This crate comes with multiple types of YAML representations:
 //! - [`Yaml`](prelude::Yaml): The default YAML object which borrows from the input.
-//! - [`SpanYam`](prelude::SpanYam): The version of [`Yaml`](prelude::Yaml) which borrows its data and includes [`Span`](prelude::Span) information.
+//! - [`SpanYam`](prelude::SpanYam): The version of [`Yaml`](prelude::Yaml) which borrows its data and includes [`prelude::Span`] information.
 #![no_std]
 extern crate alloc;
 extern crate core;

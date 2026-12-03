@@ -302,7 +302,7 @@ where
     /// - `I`: A type that implements the `Source` trait, representing the input data source.
     ///
     /// # Arguments
-    /// - `parser`: The input source containing the [`parsing::YamParser`] that parses the input.
+    /// - `parser`: The input source containing the [`YamParser`] that parses the input.
     ///
     /// # Returns
     /// - `Ok(Node)`: The parsed YAML document is represented as a `Node` if successful.

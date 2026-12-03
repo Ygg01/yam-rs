@@ -7,20 +7,6 @@
 //! cargo add yam-parser
 //! ```
 //!
-//! # Minimal examples
-//! ```rust
-//! use yam_core::prelude::{Yaml, YamLoader};
-//!
-//! let docs = Yaml::load_single("[1, 2]").expect("Valid YAML document");
-//! let val = &docs[0];
-//! assert_eq!(val, &Yaml::from(1));
-//! ```
-//!
-//! # YAML Object types
-//!
-//! This crate comes with multiple types of YAML representations:
-//! - [`Yaml`](prelude::Yaml): The default YAML object which borrows from the input.
-//! - [`SpanYam`](prelude::SpanYam): The version of [`Yaml`](prelude::Yaml) which borrows its data and includes [`Span`](prelude::Span) information.
 #![no_std]
 extern crate alloc;
 extern crate core;

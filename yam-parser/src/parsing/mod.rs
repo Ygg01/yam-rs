@@ -28,6 +28,7 @@ pub(crate) use scanner::SkipTabs;
 /// # Type Parameters
 /// - `'input`: Lifetime of the input data, used for borrowed data within certain token variants.
 ///
+#[allow(dead_code)]
 #[derive(Clone, PartialEq, Debug)]
 pub enum TokenType<'input> {
     StreamStart,
