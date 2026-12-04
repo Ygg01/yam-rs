@@ -19,6 +19,10 @@ authors = [
     "Yuheng Chen <yuhengchen@sensetime.com>"
 ]
 
+### Sets up so docs emit features
+[package.metadata.docs.rs]
+features = ["serde", "comment"]
+
 exclude =[
     "benches/*"
 ]
@@ -33,10 +37,15 @@ unicode-segmentation = { version = "1.13.3", optional = true }
 [dev-dependencies]
 serde = { version = "1.0.229", features = ["derive"] }
 
+### FEATURES
 
 [features]
 default = ["serde"]
+
+# Enables processing comments in parser
 comment = ["yam-parser/comment"]
+
+# Enables (de)serialization from and to YAML string or values.
 serde = [
     "serde_core", "unicode-segmentation"
 ]

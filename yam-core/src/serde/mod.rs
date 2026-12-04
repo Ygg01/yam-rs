@@ -3,7 +3,6 @@ mod escape_str;
 pub mod ser;
 pub mod yaml_node;
 
-use crate::prelude::YamlFormatter;
 use alloc::borrow::Cow;
 
 /// NullFormat represents ways how to format `null`.

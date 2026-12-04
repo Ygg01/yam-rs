@@ -1,3 +1,4 @@
+#![cfg_attr(docsrs, feature(doc_auto_cfg))]
 //! YAML 1.2 parser based on [Saphyr-rs](https://docs.rs/saphyr/latest/saphyr/)
 //!
 //! # Usage
@@ -19,8 +20,8 @@
 //! # YAML Object types
 //!
 //! This crate comes with multiple types of YAML representations:
-//! - [`Yaml`](prelude::Yaml): The default YAML object which borrows from the input.
-//! - [`SpanYam`](prelude::SpanYam): The version of [`Yaml`](prelude::Yaml) which borrows its data and includes [`prelude::Span`] information.
+//! - [`Yaml`]: The default YAML object which borrows from the input.
+//! - [`SpanYam`](prelude::SpanYam): The version of [`Yaml`] which borrows its data and includes [`prelude::Span`] information.
 #![no_std]
 extern crate alloc;
 extern crate core;
@@ -95,7 +96,9 @@ where
     Ok(value)
 }
 
-/// Serializable value into a formatted YAML string. A [`YamlFormatter`] instance that specifies how
+/// Serializable value into a formatted YAML string.
+///
+/// A [`YamlFormatter`] instance that specifies how
 /// the structure is serialized. This is specific for YAML because YAML has several correct
 /// representation (e.g. block vs JSON-like flow like format.)
 ///
@@ -143,10 +146,9 @@ where
 /// # Example
 /// ```rust
 /// use yam_core::prelude::{YamlDocAccess, Yaml, YamlFormatter};
-/// use serde::Serialize;
-/// use yam_core::serde::to_string;
+/// use yam_core::to_string;
 ///
-/// use yam_core::to_formatted_string;
+/// use serde::Serialize;
 ///
 /// #[derive(Serialize)]
 /// struct Person {
@@ -179,6 +181,18 @@ where
 ///
 /// # Example
 /// ```rust
+/// use yam_core::prelude::{YamlDocAccess, Yaml, YamlFormatter};
+/// use serde::Serialize;
+/// use yam_core::to_yaml;
+///
+/// use yam_core::to_formatted_string;
+/// #[derive(Serialize)]
+/// struct Person {
+///     name: String,
+///     age: u32,
+/// }
+/// let person = Person { name: "Adam Smith".to_string(), age: 25 };
+/// let yaml_string : Yaml = to_yaml(&person).unwrap();
 /// ```
 #[cfg(feature = "serde")]
 pub fn to_yaml<'de, T, F, I, S>(value: T) -> Result<Yaml<'de, F, I, S>, Error>
@@ -198,6 +212,22 @@ where
 ///
 /// # Example
 /// ```rust
+/// use yam_core::prelude::{YamlDocAccess, Yaml, YamlFormatter, YamlEntry};
+/// use serde::{Deserialize, Serialize};
+/// use yam_core::node::YamlData;
+/// use yam_core::from_yaml;
+///
+/// use yam_core::to_formatted_string;
+/// #[derive(Serialize, Deserialize)]
+/// struct Person {
+///     name: String,
+///     age: u32,
+/// }
+/// let yaml : Yaml = Yaml(YamlData::Mapping(vec![
+///     YamlEntry::new(Yaml::from_str("name"), Yaml::from_str("Adam Smith")),
+///     YamlEntry::new(Yaml::from_str("age"),  Yaml::from_integer(25)),
+/// ]));
+/// let person : Person = from_yaml(yaml).unwrap();
 /// ```
 #[cfg(feature = "serde")]
 pub fn from_yaml<'de, T, F, I, S>(value: Yaml<'de, F, I, S>) -> Result<T, DeYamlError>
