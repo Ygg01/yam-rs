@@ -1,7 +1,8 @@
-use crate::prelude::{MappingLike, NodeType, ScalarType, Tag, YamlEntry, YamlScalar};
+use crate::prelude::{MappingLike, NodeType, Tag, YamlEntry, YamlScalar};
 use alloc::borrow::Cow;
 use alloc::boxed::Box;
 use alloc::vec::Vec;
+use yam_parser::ScalarType;
 
 /// Basic data structure used as backbone for all YAML nodes
 ///
@@ -76,8 +77,8 @@ where
             YamlData::Sequence(_) => NodeType::Sequence,
             YamlData::Scalar(YamlScalar::Bool(_)) => NodeType::Bool,
             YamlData::Scalar(YamlScalar::Integer(_)) => NodeType::Integer,
-            YamlData::Scalar(YamlScalar::FloatingPoint(_)) => NodeType::Floating,
-            YamlData::Scalar(YamlScalar::String(_)) => NodeType::String,
+            YamlData::Scalar(YamlScalar::FloatingPoint(_)) => NodeType::FloatingPoint,
+            YamlData::Scalar(YamlScalar::String(_)) => NodeType::Text,
             YamlData::Alias(_) => NodeType::Alias,
             YamlData::Scalar(YamlScalar::Null(_)) => NodeType::Null,
             _ => NodeType::Bad,

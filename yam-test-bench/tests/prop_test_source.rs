@@ -1,5 +1,5 @@
 use proptest::prelude::*;
-use yam_core::parsing::{BufBytesSource, InMemSource, Source};
+use yam_parser::source::{BufBytesSource, InMemSource, Source};
 
 /// Inputs long enough to cross the internal buffer of `BufferedBytesSource`.
 const LONG_INPUT: &str =

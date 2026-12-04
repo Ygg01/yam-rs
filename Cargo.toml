@@ -3,7 +3,11 @@
 [workspace]
 members = [
     "yam-core",
+    "yam-parser",
     "yam-test-bench"
+]
+default-members = [
+    "yam-core"
 ]
 
 resolver = "3"
