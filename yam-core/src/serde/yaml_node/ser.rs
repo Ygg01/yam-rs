@@ -1,7 +1,7 @@
 use crate::binary::encode_as_base64;
 use crate::node::{Yaml, YamlData, YamlScalar};
 use crate::prelude::{ToMut, ToMutStr, YamlDocAccess, YamlEntry};
-use crate::serde::to_yaml;
+use crate::to_yaml;
 use alloc::borrow::Cow;
 use alloc::boxed::Box;
 use alloc::string::{String, ToString};
@@ -90,7 +90,7 @@ where
     S: Clone + ToMutStr<'de> + PartialEq,
 {
     type Ok = Yaml<'de, F, I, S>;
-    type Error = core::fmt::Error;
+    type Error = Error;
     type SerializeSeq = YamSeqSerializer<'de, F, I, S>;
     type SerializeTuple = YamSeqSerializer<'de, F, I, S>;
     type SerializeTupleStruct = YamSeqSerializer<'de, F, I, S>;
@@ -307,7 +307,7 @@ where
     S: Clone + ToMutStr<'de> + PartialEq,
 {
     type Ok = Yaml<'de, F, I, S>;
-    type Error = core::fmt::Error;
+    type Error = Error;
 
     fn serialize_element<T>(&mut self, value: &T) -> Result<(), Self::Error>
     where
@@ -315,7 +315,7 @@ where
     {
         let v = match to_yaml(value) {
             Ok(x) => x,
-            Err(_) => return Err(core::fmt::Error),
+            Err(_) => return Err(Error),
         };
         self.seq.push(v);
         Ok(())
@@ -333,7 +333,7 @@ where
     S: Clone + ToMutStr<'de> + PartialEq,
 {
     type Ok = Yaml<'de, F, I, S>;
-    type Error = core::fmt::Error;
+    type Error = Error;
 
     fn serialize_element<T>(&mut self, value: &T) -> Result<(), Self::Error>
     where
@@ -354,7 +354,7 @@ where
     S: Clone + ToMutStr<'de> + PartialEq,
 {
     type Ok = Yaml<'de, F, I, S>;
-    type Error = core::fmt::Error;
+    type Error = Error;
 
     fn serialize_field<T>(&mut self, value: &T) -> Result<(), Self::Error>
     where
@@ -375,7 +375,7 @@ where
     S: Clone + ToMutStr<'de> + PartialEq + PartialEq,
 {
     type Ok = Yaml<'de, F, I, S>;
-    type Error = core::fmt::Error;
+    type Error = Error;
 
     fn serialize_key<T>(&mut self, _key: &T) -> Result<(), Self::Error>
     where
@@ -414,7 +414,7 @@ where
     S: Clone + ToMutStr<'de> + PartialEq,
 {
     type Ok = Yaml<'de, F, I, S>;
-    type Error = core::fmt::Error;
+    type Error = Error;
 
     fn serialize_field<T>(&mut self, key: &'static str, value: &T) -> Result<(), Self::Error>
     where
@@ -435,7 +435,7 @@ where
     S: Clone + ToMutStr<'de> + PartialEq,
 {
     type Ok = Yaml<'de, F, I, S>;
-    type Error = core::fmt::Error;
+    type Error = Error;
 
     fn serialize_field<T>(&mut self, value: &T) -> Result<(), Self::Error>
     where
@@ -463,7 +463,7 @@ where
     S: Clone + ToMutStr<'de> + PartialEq,
 {
     type Ok = Yaml<'de, F, I, S>;
-    type Error = core::fmt::Error;
+    type Error = Error;
 
     fn serialize_field<T>(&mut self, key: &'static str, value: &T) -> Result<(), Self::Error>
     where

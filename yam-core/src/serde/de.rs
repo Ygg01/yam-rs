@@ -489,7 +489,6 @@ where
 #[cfg(test)]
 mod test {
     use crate::serde::de::{DeYamlError, EXPECTED_NULL};
-    use crate::serde::from_str;
     use alloc::format;
     use alloc::string::ToString;
 
@@ -551,6 +550,7 @@ mod test {
         );
     }
 
+    use crate::from_str;
     use crate::node::Yaml;
     use crate::prelude::YamlDocAccess;
     use alloc::string::String;

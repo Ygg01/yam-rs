@@ -25,8 +25,11 @@
 extern crate alloc;
 extern crate core;
 
+use alloc::string::String;
+use core::fmt::Error;
 #[doc(hidden)]
 pub use lazy_expander::{Expanable, LazyExpander, LazyExpanderMap, LazyExpanderVec};
+use serde_core::{Deserialize, Serialize};
 
 pub mod emitter;
 mod lazy_expander;
@@ -36,8 +39,173 @@ pub mod prelude;
 #[cfg(feature = "serde")]
 pub mod serde;
 
-#[cfg(feature = "serde")]
-pub use serde::{from_str, to_formatted_string};
+use crate::node::Yaml;
+use crate::prelude::{ToMut, ToMutStr, YamlFormatter};
+use crate::serde::de::DeYamlError;
+use crate::serde::yaml_node::ser::YamPhantomSerializer;
+use crate::serde::{de, ser};
 
 #[doc(hidden)]
 pub mod binary;
+
+/// Deserialize an instance of type `T` from a YAML input string.
+///
+/// # Errors
+///
+/// This function returns a `DeYamlError` if any errors occur during the conversion.
+/// It can fail due to structure `T` not matching the YAML string or a field could be missing,
+/// or the binary representation not being correct base64 decoding.
+///
+/// # Examples
+///
+/// ```rust
+/// use yam_core::{from_str};
+/// use yam_core::serde::de::DeYamlError;
+/// use serde::Deserialize;
+///
+/// #[derive(Deserialize, Debug)]
+/// struct Config {
+///     field: String,
+///     value: i32,
+/// }
+///
+/// let yaml_input = r#"
+/// field: "example"
+/// value: 42
+/// "#;
+///
+/// let result: Result<Config, DeYamlError> = from_str(yaml_input);
+/// match result {
+///     Ok(config) => {
+///         assert_eq!(config.field, "example");
+///         assert_eq!(config.value, 42);
+///         println!("Successfully deserialized: {:?}", config);
+///     },
+///     Err(e) => println!("Failed to deserialize: {}", e),
+/// }
+/// ```
+#[cfg(feature = "serde")]
+pub fn from_str<'a, T>(input: &'a str) -> Result<T, DeYamlError>
+where
+    T: Deserialize<'a>,
+{
+    let mut de = de::YamIterDeserializer::new(input);
+    let value = T::deserialize(&mut de)?;
+
+    Ok(value)
+}
+
+/// Serializable value into a formatted YAML string. A [`YamlFormatter`] instance that specifies how
+/// the structure is serialized. This is specific for YAML because YAML has several correct
+/// representation (e.g. block vs JSON-like flow like format.)
+///
+/// # Errors
+/// Serialization can fail if `T` implementation of `Serialize` decides to fail.
+///
+/// # Example
+/// ```rust
+/// use yam_core::prelude::{YamlDocAccess, Yaml, YamlFormatter};
+/// use serde::Serialize;
+///
+/// use yam_core::to_formatted_string;
+///
+/// #[derive(Serialize)]
+/// struct Person {
+///     name: String,
+///     age: u32,
+/// }
+///
+/// let person = Person {
+///     name: String::from("Alice"),
+///     age: 30,
+/// };
+///
+/// let formatter = YamlFormatter::default();
+/// let yaml_string = to_formatted_string(&person, formatter).unwrap();
+/// println!("{}", yaml_string);
+/// ```
+#[cfg(feature = "serde")]
+pub fn to_formatted_string<T>(value: &T, formatter: YamlFormatter) -> Result<String, Error>
+where
+    T: Serialize,
+{
+    let mut serializer = ser::YamSerializer::with_format(String::new(), formatter);
+    value.serialize(&mut serializer)?;
+    Ok(serializer.writer.into_inner())
+}
+
+/// Serializes value `T` into a formatted YAML string. Unlike [`to_formatted_string`] it uses the
+/// default [`YamlFormatter`].
+///
+/// # Errors
+/// Serialization can fail if `T` implementation of `Serialize` decides to fail.
+///
+/// # Example
+/// ```rust
+/// use yam_core::prelude::{YamlDocAccess, Yaml, YamlFormatter};
+/// use serde::Serialize;
+/// use yam_core::serde::to_string;
+///
+/// use yam_core::to_formatted_string;
+///
+/// #[derive(Serialize)]
+/// struct Person {
+///     name: String,
+///     age: u32,
+/// }
+///
+/// let person = Person {
+///     name: String::from("Alice"),
+///     age: 30,
+/// };
+///
+/// let yaml_string = to_string(&person).unwrap();
+/// println!("{}", yaml_string);
+/// ```
+#[cfg(feature = "serde")]
+pub fn to_string<T>(value: &T) -> Result<String, Error>
+where
+    T: Serialize,
+{
+    let mut serializer = ser::YamSerializer::with_format(String::new(), YamlFormatter::default());
+    value.serialize(&mut serializer)?;
+    Ok(serializer.writer.into_inner())
+}
+
+/// Serializes value `T` into a [`Yaml`] node.
+///
+/// # Errors
+/// Serialization can fail if `T` implementation of `Serialize` decides to fail.
+///
+/// # Example
+/// ```rust
+/// ```
+#[cfg(feature = "serde")]
+pub fn to_yaml<'de, T, F, I, S>(value: T) -> Result<Yaml<'de, F, I, S>, Error>
+where
+    T: Serialize,
+    F: Copy + ToMut<f64> + PartialEq,
+    I: Copy + ToMut<i64> + PartialEq,
+    S: Clone + ToMutStr<'de> + PartialEq,
+{
+    value.serialize(YamPhantomSerializer::default())
+}
+
+/// Serializes value a [`Yaml`] node into a value
+///
+/// # Errors
+/// Serialization can fail if `T` implementation of `Serialize` decides to fail.
+///
+/// # Example
+/// ```rust
+/// ```
+#[cfg(feature = "serde")]
+pub fn from_yaml<'de, T, F, I, S>(value: Yaml<'de, F, I, S>) -> Result<T, DeYamlError>
+where
+    T: Deserialize<'de>,
+    F: Copy + ToMut<f64> + PartialEq,
+    I: Copy + ToMut<i64> + PartialEq,
+    S: Clone + ToMutStr<'de> + PartialEq,
+{
+    T::deserialize(value)
+}

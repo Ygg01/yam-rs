@@ -5,8 +5,7 @@ use std::fmt::Error;
 
 use yam_core::node::YamlData;
 use yam_core::prelude::{Yaml, YamlDocAccess, YamlEntry, YamlFormatter};
-use yam_core::serde::{from_yaml, to_yaml};
-use yam_core::{from_str, to_formatted_string};
+use yam_core::{from_str, from_yaml, to_formatted_string, to_yaml};
 use yam_test_bench::{OneEnumToHoldThemAll, Person};
 
 #[rstest]
