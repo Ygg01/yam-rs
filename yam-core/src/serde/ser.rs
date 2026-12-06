@@ -1106,9 +1106,9 @@ where
 #[cfg(test)]
 mod test {
     use crate::node::SpanYam;
-    use crate::prelude::{Span, YamLoader, YamlDocAccess};
+    use crate::prelude::{Span, YamLoader, YamlDocAccess, YamlFormatter};
+    use crate::serde::NullFormat;
     use crate::serde::ser::FlowStyle;
-    use crate::serde::{NullFormat, YamlFormatter};
     use crate::to_formatted_string;
     use alloc::collections::BTreeMap;
     use alloc::string::{String, ToString};
