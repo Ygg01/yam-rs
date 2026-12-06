@@ -8,14 +8,12 @@ use core::cmp::min;
 
 /// A structure that wraps a slice os strings
 ///
-/// `StrSource` provides a way to work with string-like byte input slices (`&[u8]`)
+/// `InMemSource` provides a way to work with string-like byte input slices (`&[u8]`)
 /// and keep track of the current position within the input.
 ///
-/// # Type Parameters
-/// - `'input`: Lifetime of the input data slice.
 /// # Example
 /// ```
-/// use yam_core::prelude::{InMemSource, Source};
+/// use yam_parser::source::{InMemSource, Source};
 /// let source = InMemSource::new("Hello, world!");
 /// assert_eq!(source.peekz(0), b'H');
 /// assert_eq!(source.peekz(1), b'e');
@@ -43,13 +41,9 @@ impl<'input> InMemSource<'input> {
     /// Returns a new `StrSource` instance initialized with the provided string slice.
     /// The string slice is internally converted to bytes and a starting position of 0 is set.
     ///
-    /// # Attributes
-    /// - `#[must_use]`: Indicates that the returned `StrSource` instance must be used,
-    ///   otherwise a warning will be emitted by the compiler.
-    ///
     /// # Example
     /// ```rust
-    /// use yam_core::prelude::{InMemSource, Source};
+    /// use yam_parser::source::{InMemSource, Source};
     /// let source = InMemSource::new("example");
     /// assert_eq!(source.peek_char(),'e');
     /// ```

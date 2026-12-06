@@ -110,7 +110,7 @@ pub enum ChompIndicator {
 ///
 /// # Example:
 /// ```
-/// use yam_core::parsing::Tag;
+/// use yam_parser::Tag;
 ///
 /// // Create a new tag with a handle and suffix.
 /// let tag = Tag::new("!custom", "example");
@@ -132,29 +132,29 @@ const YAML_BINARY_SUFFIX: &str = "binary";
 const YAML_NULL_SUFFIX: &str = "null";
 
 impl Tag {
-    ///
     /// Creates a new instance with the specified handle and suffix.
-    ///
-    /// # Parameters
-    ///
-    /// * `handle` - A `String` representing the main identifier or name to initialize.
-    /// * `suffix` - A `String` value appended or associated with the `handle`.
-    ///
-    /// # Returns
-    /// Will create a new tag instance
     ///
     /// # Example
     ///
     /// ```rust
-    /// use yam_core::prelude::Tag;
+    /// use yam_parser::Tag;
     /// let instance = Tag::new("example_handle", "example_suffix");
     /// ```
+    #[must_use]
     pub fn new<S: Into<String>>(handle: S, suffix: S) -> Self {
         let handle: String = handle.into();
         let suffix = suffix.into();
         Tag { handle, suffix }
     }
 
+    /// Creates a new empty instance.
+    ///
+    /// # Example
+    ///
+    /// ```rust
+    /// use yam_parser::Tag;
+    /// let instance = Tag::empty();
+    /// ```
     #[must_use]
     pub fn empty() -> Self {
         let handle = String::new();
@@ -176,6 +176,8 @@ impl Tag {
     }
 
     /// Creates a new binary schema tag.
+    ///
+    /// It has YAML schema handle and the `binary` suffix.
     #[must_use]
     pub fn binary_schema() -> Self {
         Tag {
@@ -184,7 +186,9 @@ impl Tag {
         }
     }
 
-    /// Creates a new binary schema tag.
+    /// Creates a new null schema tag.
+    ///
+    /// It has YAML schema handle and the `null` suffix.
     #[must_use]
     pub fn null_schema() -> Self {
         Tag {
@@ -197,7 +201,7 @@ impl Tag {
     ///
     /// # Example
     /// ```rust
-    /// use yam_core::parsing::Tag;
+    /// use yam_parser::Tag;
     ///
     /// let tag = Tag::binary_schema();
     /// assert!(tag.is_yaml_core_schema());
@@ -212,11 +216,11 @@ impl Tag {
     ///
     /// # Example
     /// ```rust
-    /// use yam_core::parsing::Tag;
+    /// use yam_parser::Tag;
     ///
-    /// let tag = Tag::binary_schema();
+    /// let tag = Tag::null_schema();
     /// assert!(tag.is_yaml_core_schema());
-    /// assert!(tag.is_binary_schema());
+    /// assert!(tag.is_null());
     /// ```
     #[must_use]
     pub fn is_null(&self) -> bool {

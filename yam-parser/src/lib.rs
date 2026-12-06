@@ -166,7 +166,7 @@ impl YamlError {
     ///
     /// # Example
     /// ```
-    /// use yam_core::prelude::{Marker, YamlError};
+    /// use yam_parser::{Marker, YamlError};
     /// let marker = Marker { pos: 0, col: 1, line: 1}; // Example Marker initialization
     /// let error = YamlError::new_str(marker, "Unexpected token in YAML.");
     /// ```
@@ -257,7 +257,7 @@ impl Marker {
     ///
     /// # Example
     /// ```
-    /// use yam_core::prelude::Marker;
+    /// use yam_parser::Marker;
     /// let instance = Marker::new(42, 5, 3);
     /// assert_eq!(instance.pos, 42);
     /// assert_eq!(instance.col, 5);

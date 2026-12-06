@@ -60,9 +60,8 @@ pub unsafe trait Source {
     ///
     /// # Examples
     ///
-    /// ```
-    /// use yam_core::parsing::InMemSource;
-    /// use yam_core::parsing::Source;
+    /// ```rust
+    /// use yam_parser::source::{InMemSource, Source};
     ///
     /// let buffer = InMemSource::new("example");
     /// assert_eq!(buffer.peekz(2), b'a');

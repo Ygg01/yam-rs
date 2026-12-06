@@ -190,13 +190,11 @@ impl<'input> Event<'input> {
     #[must_use]
     /// Checks if the current `Event` is a scalar type.
     ///
-    /// # Returns
-    /// * `true` - If the current `Event` is a `Scalar`.
-    /// * `false` - If the current `Event` is not a `Scalar`.
+    /// Returns `true` if current event is a scalar event, and `false` otherwise.
     ///
     /// # Example
     /// ```
-    /// use yam_core::parsing::{Event,ScalarValue};
+    /// use yam_parser::{Event, ScalarValue};
     ///
     /// let scalar_event = Event::Scalar(ScalarValue::default());
     /// let other_event = Event::DocumentStart(true);
@@ -215,8 +213,8 @@ impl<'input> Event<'input> {
     /// * `false` - If the current `Event` is not a `DocumentStart`.
     ///
     /// # Example
-    /// ```
-    /// use yam_core::parsing::{Event,ScalarValue};
+    /// ```rust
+    /// use yam_parser::{Event,ScalarValue};
     ///
     /// let scalar_event = Event::Scalar(ScalarValue::default());
     /// let other_event = Event::DocumentStart(true);
@@ -301,10 +299,6 @@ pub struct YamParser<'input, T: Source> {
 /// Types implementing this trait can define custom behavior for handling
 /// individual YAML events provided by the parser.
 ///
-/// # Type Parameters
-///
-/// * `'input` - The lifetime tied to the input data being parsed.
-///
 /// # Required Methods
 ///
 /// ## `on_event`
@@ -328,7 +322,7 @@ pub struct YamParser<'input, T: Source> {
 /// # Example
 ///
 /// ```rust
-/// use yam_core::parsing::{EventReceiver, Event};
+/// use yam_parser::{EventReceiver, Event};
 /// struct MyEventReceiver;
 ///
 /// impl<'input> EventReceiver<'input> for MyEventReceiver {
@@ -357,10 +351,6 @@ pub trait EventReceiver<'input> {
 /// Types implementing this trait can define custom behavior for handling
 /// individual YAML events provided by the parser.
 ///
-/// # Type Parameters
-///
-/// * `'input` - The lifetime tied to the input data being parsed.
-///
 /// # Required Methods
 ///
 /// ## `on_event`
@@ -384,8 +374,7 @@ pub trait EventReceiver<'input> {
 /// # Example
 ///
 /// ```rust
-/// use yam_core::parsing::{Event, SpanEventReceiver};
-/// use yam_core::prelude::Span;
+/// use yam_parser::{Event, SpanEventReceiver, Span};
 /// struct MySpanEventReceiver;
 ///
 /// impl<'input> SpanEventReceiver<'input> for MySpanEventReceiver {
@@ -549,10 +538,7 @@ impl<'input, T: Source> YamParser<'input, T> {
     /// If no token is cached, it scans the input to retrieve the next token and caches it.
     /// If a token is already cached, it returns a reference to the cached token.
     ///
-    /// # Returns
-    ///
-    /// * `Ok(&Token<'_>)` - A reference to the current token if successful.
-    /// * `Err(YamlError)` - An error if scanning the next token fails.
+    /// Returns A reference to the current token if successful or an error if scanning fails.
     ///
     /// # Errors
     ///
