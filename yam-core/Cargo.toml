@@ -5,11 +5,10 @@ edition = "2024"
 rust-version = "1.99.0"
 documentation = "https://docs.rs/yam-core"
 repository = "https://github.com/Ygg01/yam-rs"
-homepage = "https://github.com/Ygg01/yam-rs"
 
 description = "Pure Rust YAML reader and writer (to be added)"
 categories = ["parsing"]
-keywords = ["yaml", "parser"]
+keywords = ["yaml", "parser", "serde"]
 license = "LGPL-3.0-only"
 readme = "../README.md"
 authors = [
@@ -20,6 +19,10 @@ authors = [
     "Yuheng Chen <yuhengchen@sensetime.com>"
 ]
 
+### Sets up so docs emit features
+[package.metadata.docs.rs]
+features = ["serde", "comment"]
+
 exclude =[
     "benches/*"
 ]
@@ -27,26 +30,30 @@ exclude =[
 [lib]
 
 [dependencies]
-fearless_simd = { version = "1.2.0", features = ["libm"] }
+yam-parser = { path = "../yam-parser" }
 serde_core = { version = "1.0.228", default-features = false, optional = true }
 unicode-segmentation = { version = "1.13.3", optional = true }
 
 [dev-dependencies]
 serde = { version = "1.0.229", features = ["derive"] }
 
+### FEATURES
 
 [features]
-default = []
-comment = []
+default = ["serde"]
+
+# Enables processing comments in parser
+comment = ["yam-parser/comment"]
+
+# Enables (de)serialization from and to YAML string or values.
 serde = [
     "serde_core", "unicode-segmentation"
 ]
 
 [[example]]
-name = "simple_parse"
+name = "simple_loader"
 
 [[example]]
 name = "simple_emitter"
 
-[[example]]
-name = "simple_sink"
+

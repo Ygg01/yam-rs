@@ -1,6 +1,6 @@
-use crate::parsing::ScalarValue;
 use alloc::boxed::Box;
 use alloc::vec::Vec;
+use yam_parser::ScalarValue;
 
 pub enum LazyExpander<'input> {
     Scalar(ScalarValue<'input>),

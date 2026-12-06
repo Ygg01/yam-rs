@@ -1,25 +1,20 @@
 //! Module dealing with parsing YAML documents into a series of events.
 //!
-mod buffered_source;
-mod char_utils;
+pub(crate) mod char_utils;
 mod parser;
 pub mod parser_iter;
 mod scanner;
-mod source;
 
-use crate::prelude::{ScalarType, YamlError};
+use crate::ScalarType;
 use alloc::borrow::Cow;
-use alloc::string::String;
+use alloc::string::{String, ToString};
 use alloc::vec::Vec;
-pub use buffered_source::BufBytesSource;
 use core::fmt;
 use core::fmt::{Display, Formatter};
-pub use parser::EventReceiver;
-pub use parser::SpannedEventReceiver;
-pub use parser::{Event, Parser, ScalarValue};
-pub use parser_iter::ParserIter;
-pub use source::InMemSource;
-pub use source::Source;
+
+pub use parser::{Event, EventReceiver, ScalarValue, SpanEventReceiver, YamParser};
+pub use parser_iter::{YamEvent, YamParserIter};
+pub(crate) use scanner::SkipTabs;
 
 ///
 /// Represents the different types of tokens that can be encountered in the input stream.
@@ -33,6 +28,7 @@ pub use source::Source;
 /// # Type Parameters
 /// - `'input`: Lifetime of the input data, used for borrowed data within certain token variants.
 ///
+#[allow(dead_code)]
 #[derive(Clone, PartialEq, Debug)]
 pub enum TokenType<'input> {
     StreamStart,
@@ -98,51 +94,6 @@ pub enum ChompIndicator {
     Keep,
 }
 
-///
-/// Represents the type of directives that can be encountered.
-///
-/// * `Tag` - Represents a Tag directive, which is used to associate a handle with a URI prefix for shorthand node tags in YAML.
-/// * `Reserved` - Represents a reserved directive type, which is not defined by the YAML 1.2 specification but is reserved for future use or custom extensions.
-///
-///
-#[derive(Copy, Clone, PartialEq)]
-pub enum DirectiveType {
-    /// Represents a YAML directive, typically used to define version or encoding information in a YAML document. For examples:
-    /// ```yaml
-    /// %YAML 1.1
-    /// #^------^
-    /// ```
-    Yaml,
-    /// Represents a Tag directive, which is used to associate a handle with a URI prefix for shorthand node tags in YAML. For examples:
-    /// ```yaml
-    /// %TAG ! !foo
-    /// #^--------^
-    /// ```
-    Tag,
-    /// Anything eles that might appear in directive.
-    Reserved,
-}
-
-/// A specialized `Result` type where the error is hard-wired to [`YamlError`].
-pub type YamlResult<T> = Result<T, YamlError>;
-/// A result often returned by the `YamlScanner`. It's hard-wired to [`YamlError`].
-pub type ScanResult = Result<(), YamlError>;
-
-/// Check if the string can be expressed a valid literal block scalar.
-/// The YAML spec supports all literals except `#xFEFF`:
-/// ```no_compile
-///     #x9 | #xA | [#x20-#x7E]                /* 8 bit */
-///   | #x85 | [#xA0-#xD7FF] | [#xE000-#xFFFD] /* 16 bit */
-///   | [#x10000-#x10FFFF]                     /* 32 bit */
-/// ```
-#[inline]
-#[doc(hidden)]
-#[must_use]
-pub fn is_valid_literal_block_scalar(string: &str) -> bool {
-    string.chars().all(|character: char|
-        matches!(character, '\t' | '\n' | '\x20'..='\x7e' | '\u{0085}' | '\u{00a0}'..='\u{d7fff}'))
-}
-
 /// Represents a YAML tag, which is typically used to denote the data type of a value.
 ///
 /// A tag consists of two parts:
@@ -159,7 +110,7 @@ pub fn is_valid_literal_block_scalar(string: &str) -> bool {
 ///
 /// # Example:
 /// ```
-/// use yam_core::parsing::Tag;
+/// use yam_parser::Tag;
 ///
 /// // Create a new tag with a handle and suffix.
 /// let tag = Tag::new("!custom", "example");
@@ -176,30 +127,34 @@ pub struct Tag {
     pub suffix: String,
 }
 
+const YAML_SCHEMA_HANDLE: &str = "tag:yaml.org,2002:";
+const YAML_BINARY_SUFFIX: &str = "binary";
+const YAML_NULL_SUFFIX: &str = "null";
+
 impl Tag {
-    ///
     /// Creates a new instance with the specified handle and suffix.
-    ///
-    /// # Parameters
-    ///
-    /// * `handle` - A `String` representing the main identifier or name to initialize.
-    /// * `suffix` - A `String` value appended or associated with the `handle`.
-    ///
-    /// # Returns
-    /// Will create a new tag instance
     ///
     /// # Example
     ///
     /// ```rust
-    /// use yam_core::prelude::Tag;
+    /// use yam_parser::Tag;
     /// let instance = Tag::new("example_handle", "example_suffix");
     /// ```
+    #[must_use]
     pub fn new<S: Into<String>>(handle: S, suffix: S) -> Self {
         let handle: String = handle.into();
         let suffix = suffix.into();
         Tag { handle, suffix }
     }
 
+    /// Creates a new empty instance.
+    ///
+    /// # Example
+    ///
+    /// ```rust
+    /// use yam_parser::Tag;
+    /// let instance = Tag::empty();
+    /// ```
     #[must_use]
     pub fn empty() -> Self {
         let handle = String::new();
@@ -218,6 +173,58 @@ impl Tag {
     #[must_use]
     pub fn is_yaml_core_schema(&self) -> bool {
         self.handle == "tag:yaml.org,2002:"
+    }
+
+    /// Creates a new binary schema tag.
+    ///
+    /// It has YAML schema handle and the `binary` suffix.
+    #[must_use]
+    pub fn binary_schema() -> Self {
+        Tag {
+            handle: YAML_SCHEMA_HANDLE.to_string(),
+            suffix: YAML_BINARY_SUFFIX.to_string(),
+        }
+    }
+
+    /// Creates a new null schema tag.
+    ///
+    /// It has YAML schema handle and the `null` suffix.
+    #[must_use]
+    pub fn null_schema() -> Self {
+        Tag {
+            handle: YAML_SCHEMA_HANDLE.to_string(),
+            suffix: YAML_NULL_SUFFIX.to_string(),
+        }
+    }
+
+    /// Checks if the [`Tag`] is a binary schema. To make a binary schema use [`Tag::binary_schema()`]
+    ///
+    /// # Example
+    /// ```rust
+    /// use yam_parser::Tag;
+    ///
+    /// let tag = Tag::binary_schema();
+    /// assert!(tag.is_yaml_core_schema());
+    /// assert!(tag.is_binary_schema());
+    /// ```
+    #[must_use]
+    pub fn is_binary_schema(&self) -> bool {
+        self.handle == YAML_SCHEMA_HANDLE && self.suffix == YAML_BINARY_SUFFIX
+    }
+
+    /// Checks if the [`Tag`] is a null schema. To make a null schema use [`Tag::null_schema()`]
+    ///
+    /// # Example
+    /// ```rust
+    /// use yam_parser::Tag;
+    ///
+    /// let tag = Tag::null_schema();
+    /// assert!(tag.is_yaml_core_schema());
+    /// assert!(tag.is_null());
+    /// ```
+    #[must_use]
+    pub fn is_null(&self) -> bool {
+        self.handle == YAML_SCHEMA_HANDLE && self.suffix == YAML_NULL_SUFFIX
     }
 }
 

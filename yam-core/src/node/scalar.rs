@@ -1,7 +1,6 @@
-use crate::parsing::ScalarValue;
-use crate::prelude::{ScalarType, Tag};
 use alloc::borrow::Cow;
 use core::marker::PhantomData;
+use yam_parser::{ScalarType, ScalarValue, Tag};
 
 /// An enumeration representing a YAML scalar value.
 ///
@@ -156,6 +155,7 @@ where
         }
 
         match bytes.len() {
+            0 => return Self::Null(PhantomData),
             1 if bytes[0] == b'~' => return Self::Null(PhantomData),
             4 => {
                 let f = bytes[0] & 0xDF;
