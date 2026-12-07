@@ -56,8 +56,16 @@ pub(crate) fn escape_double_quotes<W: Write>(writer: &mut W, value: &str) -> Res
         let byte_char = bytes[pos];
         let peek_char = peekz_byte(bytes, pos + 1);
         match (byte_char, peek_char) {
-            (b'\\', b't' | b'r' | b'n') => {
-                // TODO normalize `\r\n` into `\n`
+            (b'\\', b'r') => {
+                let maybe_n =
+                    peekz_byte(bytes, pos + 2) == b'\\' && peekz_byte(bytes, pos + 3) == b'n';
+                let incr = if maybe_n { 4 } else { 2 };
+                write!(writer, "\\n")?;
+                pos += incr;
+                old_pos = pos;
+            }
+
+            (b'\\', b't' | b'n') => {
                 pos += 2;
             }
 

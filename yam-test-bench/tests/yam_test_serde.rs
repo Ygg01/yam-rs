@@ -106,7 +106,8 @@ const RAW_CRLF: &[u8] = b"\r\n";
 
 #[rstest]
 #[case::decode_tab(br"\\t", r#""\\t""#)]
-#[case::decode_cr(br"\\r", r#""\\r""#)]
+#[case::decode_slash_r(br"\r", r#""\n""#)]
+#[case::decode_slash_rn(br"\r\n", r#""\n""#)]
 #[case::decode_lf(br"\\n", r#""\\n""#)]
 #[case::decode_raw_tab(RAW_TAB, r#""\t""#)]
 #[case::decode_raw_crlf(RAW_CRLF, r#""\n""#)]
