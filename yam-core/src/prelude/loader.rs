@@ -5,7 +5,7 @@ use alloc::collections::BTreeMap;
 use alloc::vec::Vec;
 use core::marker::PhantomData;
 use yam_parser::source::{InMemSource, Source};
-use yam_parser::{Event, ScalarValue, SpanEventReceiver, Tag, YamParser, YamlError};
+use yam_parser::{ErrorCode, Event, ScalarValue, SpanEventReceiver, Tag, YamParser};
 
 /// A struct responsible for loading and parsing YAML documents, while maintaining
 /// internal state for tracking document structure and node relationships.
@@ -190,7 +190,7 @@ where
     /// ```
     pub fn load_from_parser<I: Source>(
         parser: &mut YamParser<'input, I>,
-    ) -> Result<Vec<Node>, YamlError> {
+    ) -> Result<Vec<Node>, ErrorCode> {
         let mut loader = YamLoader::default();
         parser.load(&mut loader, true)?;
         Ok(loader.into_documents())
@@ -235,7 +235,7 @@ where
     ///     Err(err) => eprintln!("Failed to parse YAML: {}", err),
     /// }
     /// ```
-    pub fn load_from<S: AsRef<str>>(input: S) -> Result<Vec<Node>, YamlError> {
+    pub fn load_from<S: AsRef<str>>(input: S) -> Result<Vec<Node>, ErrorCode> {
         let mut event_listener = YamLoader::default();
         let mut parser = YamParser::new(InMemSource::new(input.as_ref()));
         parser.load(&mut event_listener, true)?;
@@ -284,7 +284,7 @@ where
     /// This function expects only a single YAML document in the input. Any additional
     /// documents beyond the first will be ignored.
     ///
-    pub fn load_single<S: AsRef<str>>(input: S) -> Result<Node, YamlError> {
+    pub fn load_single<S: AsRef<str>>(input: S) -> Result<Node, ErrorCode> {
         let mut event_listener = YamLoader::default();
         let mut parser = YamParser::new(InMemSource::new(input.as_ref()));
         parser.load(&mut event_listener, false)?;
@@ -292,7 +292,7 @@ where
             .docs
             .first()
             .cloned()
-            .ok_or(YamlError::NoDocument)
+            .ok_or(ErrorCode::NoDocument)
     }
 
     ///
@@ -335,14 +335,14 @@ where
     ///
     pub fn load_single_from_parser<I: Source>(
         parser: &mut YamParser<'input, I>,
-    ) -> Result<Node, YamlError> {
+    ) -> Result<Node, ErrorCode> {
         let mut event_listener = YamLoader::default();
         parser.load(&mut event_listener, false)?;
         event_listener
             .docs
             .first()
             .cloned()
-            .ok_or(YamlError::NoDocument)
+            .ok_or(ErrorCode::NoDocument)
     }
 
     ///
@@ -386,7 +386,7 @@ where
     /// The function only extracts the first document if the input source contains multiple YAML documents.
     /// If you need to handle multiple documents, consider using appropriate methods.
     ///
-    pub fn load_single_source<I: Source>(input: I) -> Result<Node, YamlError> {
+    pub fn load_single_source<I: Source>(input: I) -> Result<Node, ErrorCode> {
         let mut event_listener = YamLoader::default();
         let mut parser = YamParser::new(input);
         parser.load(&mut event_listener, false)?;
@@ -394,7 +394,7 @@ where
             .docs
             .first()
             .cloned()
-            .ok_or(YamlError::NoDocument)
+            .ok_or(ErrorCode::NoDocument)
     }
 }
 

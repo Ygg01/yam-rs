@@ -18,10 +18,10 @@ use core::str::Utf8Error;
 
 pub use crate::parsing::{Event, ScalarValue, Tag};
 
-/// A specialized `Result` type where the error is hard-wired to [`YamError`].
-pub type YamlResult<T> = Result<T, YamError>;
-/// A result often returned by the `YamlScanner`. It's hard-wired to [`YamError`].
-pub type ScanResult = Result<(), YamError>;
+/// A specialized `Result` type where the error is hard-wired to [`ErrorCode`].
+pub type YamlResult<T> = Result<T, ErrorCode>;
+/// A result often returned by the `YamlScanner`. It's hard-wired to [`ErrorCode`].
+pub type ScanResult = Result<(), ErrorCode>;
 
 /// Check if the string can be expressed a valid literal block scalar.
 /// The YAML spec supports all literals except `#xFEFF`:
@@ -38,10 +38,13 @@ pub fn is_valid_literal_block_scalar(string: &str) -> bool {
         matches!(character, '\t' | '\n' | '\x20'..='\x7e' | '\u{0085}' | '\u{00a0}'..='\u{d7fff}'))
 }
 
+use crate::binary::DecodeError;
 pub use parsing::{EventReceiver, SpanEventReceiver, YamEvent, YamParser, YamParserIter};
 
 pub(crate) mod parsing;
 pub mod source;
+
+pub mod binary;
 
 /// Represents the different types of scalar values in YAML with distinct formatting styles.
 #[derive(Copy, Clone, PartialEq, Eq, Debug, Default)]
@@ -96,8 +99,8 @@ impl Display for ScalarType {
 }
 
 /// Enumeration representing all YAML errors
-#[derive(Debug, Clone, Eq, PartialEq)]
-pub enum YamError {
+#[derive(Debug, Clone, PartialEq)]
+pub enum ErrorCode {
     /// Error when decoding to UTF8
     Utf8(Utf8Error),
     /// Io error when accessing the input.
@@ -129,29 +132,47 @@ pub enum YamError {
         expected: &'static str,
         found: &'static str,
     },
+    /// Custom error for serde custom message
+    Custom(String),
+    /// Error decoding base64
+    Base64DecodeErr(DecodeError),
+    /// Expected base64 bytes
+    Base64ExpectedBytes,
+    /// Expected null but got something else instead.
+    ExpectedNull,
+    /// Expected a variant key
+    ExpectedVariantKey,
 }
 
-impl Display for YamError {
+impl Display for ErrorCode {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
         match self {
-            YamError::Utf8(utf8_error) => write!(f, "UTF-8 decoding error: {utf8_error}"),
-            YamError::Io(io_error) => write!(f, "IO error: {io_error}"),
-            YamError::UnexpectedEof => write!(f, "Unexpected end of file"),
-            YamError::NonDecodable(utf8_error) => {
+            ErrorCode::Utf8(utf8_error) => write!(f, "UTF-8 decoding error: {utf8_error}"),
+            ErrorCode::Io(io_error) => write!(f, "IO error: {io_error}"),
+            ErrorCode::UnexpectedEof => write!(f, "Unexpected end of file"),
+            ErrorCode::NonDecodable(utf8_error) => {
                 write!(f, "Non-decodable input: {utf8_error:?}")
             }
-            YamError::ScannerErr { mark, info } => {
+            ErrorCode::ScannerErr { mark, info } => {
                 write!(f, "Scanner error at marker {mark:?}: {info}")
             }
-            YamError::NoDocument => write!(f, "No document found"),
-            YamError::UnExpectedEvent { expected, found } => {
+            ErrorCode::NoDocument => write!(f, "No document found"),
+            ErrorCode::UnExpectedEvent { expected, found } => {
                 write!(f, "Expected event '{expected}' but found '{found}' instead")
             }
+            ErrorCode::Custom(str) => {
+                write!(f, "{str}")
+            }
+            ErrorCode::Base64DecodeErr(b64) => write!(f, "Error decoding base64 bytes: {}", b64),
+            ErrorCode::Base64ExpectedBytes => write!(f, "Expected valid base64 bytes"),
+
+            ErrorCode::ExpectedNull => write!(f, "Expected valid a null!"),
+            ErrorCode::ExpectedVariantKey => write!(f, "Expected a variant key"),
         }
     }
 }
 
-impl YamError {
+impl ErrorCode {
     /// Creates a new `YamlError::ScannerErr` instance with the provided marker and informational string.
     ///
     /// # Parameters
@@ -166,24 +187,24 @@ impl YamError {
     ///
     /// # Example
     /// ```
-    /// use yam_parser::{Marker, YamError};
+    /// use yam_parser::{Marker, ErrorCode};
     /// let marker = Marker { pos: 0, col: 1, line: 1}; // Example Marker initialization
-    /// let error = YamError::new_str(marker, "Unexpected token in YAML.");
+    /// let error = ErrorCode::new_str(marker, "Unexpected token in YAML.");
     /// ```
     #[must_use]
     pub fn new_str(marker: Marker, info: &str) -> Self {
-        YamError::ScannerErr {
+        ErrorCode::ScannerErr {
             mark: marker,
             info: info.to_string(),
         }
     }
 }
 
-impl From<Utf8Error> for YamError {
+impl From<Utf8Error> for ErrorCode {
     /// Creates a new `Error::NonDecodable` from the given error
     #[inline]
-    fn from(error: Utf8Error) -> YamError {
-        YamError::NonDecodable(Some(error))
+    fn from(error: Utf8Error) -> ErrorCode {
+        ErrorCode::NonDecodable(Some(error))
     }
 }
 

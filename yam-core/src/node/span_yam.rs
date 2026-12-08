@@ -8,7 +8,7 @@ use alloc::string::String;
 use alloc::vec::Vec;
 use core::marker::PhantomData;
 use core::ops::{Index, IndexMut};
-use yam_parser::{Marker, YamlError};
+use yam_parser::{ErrorCode, Marker};
 
 ///
 /// A structure representing a YAML node with an associated source code span.
@@ -98,7 +98,7 @@ impl<'a> SpanYam<'a> {
     /// ```
     ///
     ///
-    pub fn load_from<S: AsRef<str>>(input: S) -> Result<Vec<SpanYam<'a>>, YamlError> {
+    pub fn load_from<S: AsRef<str>>(input: S) -> Result<Vec<SpanYam<'a>>, ErrorCode> {
         YamLoader::<SpanYam<'a>>::load_from(input)
     }
 
@@ -144,7 +144,7 @@ impl<'a> SpanYam<'a> {
     /// This function expects only a single YAML document in the input. Any additional
     /// documents beyond the first will be ignored.
     ///
-    pub fn load_single<S: AsRef<str>>(input: S) -> Result<SpanYam<'a>, YamlError> {
+    pub fn load_single<S: AsRef<str>>(input: S) -> Result<SpanYam<'a>, ErrorCode> {
         YamLoader::<SpanYam<'a>>::load_single(input)
     }
 }

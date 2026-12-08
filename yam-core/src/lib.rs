@@ -42,12 +42,9 @@ pub mod serde;
 
 use crate::node::Yaml;
 use crate::prelude::{ToMut, ToMutStr, YamlFormatter};
-use crate::serde::de::DeYamlError;
+use crate::serde::de::YamErr;
 use crate::serde::yaml_node::ser::YamPhantomSerializer;
 use crate::serde::{de, ser};
-
-#[doc(hidden)]
-pub mod binary;
 
 /// Deserialize an instance of type `T` from a YAML input string.
 ///
@@ -86,7 +83,7 @@ pub mod binary;
 /// }
 /// ```
 #[cfg(feature = "serde")]
-pub fn from_str<'a, T>(input: &'a str) -> Result<T, DeYamlError>
+pub fn from_str<'a, T>(input: &'a str) -> Result<T, YamErr>
 where
     T: Deserialize<'a>,
 {
@@ -230,7 +227,7 @@ where
 /// let person : Person = from_yaml(yaml).unwrap();
 /// ```
 #[cfg(feature = "serde")]
-pub fn from_yaml<'de, T, F, I, S>(value: Yaml<'de, F, I, S>) -> Result<T, DeYamlError>
+pub fn from_yaml<'de, T, F, I, S>(value: Yaml<'de, F, I, S>) -> Result<T, YamErr>
 where
     T: Deserialize<'de>,
     F: Copy + ToMut<f64> + PartialEq,

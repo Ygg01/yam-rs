@@ -1,5 +1,5 @@
 use rstest::rstest;
-use yam_core::binary::{decode_as_base64, encode_as_base64};
+use yam_parser::binary::{decode_as_base64, encode_as_base64};
 
 const STR1_INPUT: &[u8] = b"This is complete shite!".as_slice();
 const STR2_INPUT: &[u8] = b"This is complete shite!!".as_slice();

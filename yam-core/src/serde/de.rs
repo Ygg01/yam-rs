@@ -1,17 +1,17 @@
-use crate::binary;
-use crate::binary::DecodeError;
 use crate::prelude::YamlScalar;
 use alloc::borrow::Cow;
+use alloc::boxed::Box;
 use alloc::format;
 use alloc::string::{String, ToString};
 use core::fmt::{Display, Formatter};
 use serde_core::de::{
-    DeserializeSeed, EnumAccess, IntoDeserializer, MapAccess, SeqAccess, StdError, VariantAccess,
-    Visitor,
+    DeserializeSeed, EnumAccess, Error, IntoDeserializer, MapAccess, SeqAccess, StdError,
+    VariantAccess, Visitor,
 };
 use serde_core::{de, forward_to_deserialize_any};
+use yam_parser::binary::DecodeError;
 use yam_parser::source::{InMemSource, Source};
-use yam_parser::{ScalarValue, YamEvent, YamParserIter};
+use yam_parser::{ErrorCode, ScalarValue, Span, YamEvent, YamParserIter, binary};
 
 pub(crate) struct YamIterDeserializer<'de, R>
 where
@@ -62,7 +62,7 @@ where
     fn resolve_scalar<V: Visitor<'de>>(
         scalar_value: ScalarValue<'de>,
         visitor: V,
-    ) -> Result<V::Value, DeYamlError> {
+    ) -> Result<V::Value, YamErr> {
         let scalar = YamlScalar::parse_from_scalar(scalar_value);
         match scalar {
             Some(YamlScalar::Integer(int)) => visitor.visit_i64(int),
@@ -73,7 +73,7 @@ where
                 Cow::Owned(input) => visitor.visit_str(&input),
             },
             Some(YamlScalar::Null(_)) => visitor.visit_unit(),
-            None => Err(DeYamlError::Custom("Failed to parse scalar".to_string())),
+            None => Err(YamErr::custom("Failed to parse scalar".to_string())),
         }
     }
 }
@@ -82,7 +82,7 @@ impl<'de, R> de::Deserializer<'de> for &mut YamIterDeserializer<'de, R>
 where
     R: Source,
 {
-    type Error = DeYamlError;
+    type Error = YamErr;
 
     forward_to_deserialize_any! {
         i8 i16 i32 i64 i128
@@ -103,7 +103,7 @@ where
                 self.skip();
                 YamIterDeserializer::<R>::resolve_scalar(scalar_value, visitor)
             }
-            _ => Err(DeYamlError::Custom(
+            _ => Err(YamErr::custom(
                 "Expected a scalar, map or a sequence".to_string(),
             )),
         }
@@ -117,10 +117,10 @@ where
             Some(YamEvent::Scalar(ScalarValue { value, .. })) => {
                 self.skip();
                 let decoded =
-                    binary::decode_as_base64(&value).map_err(DeYamlError::Base64DecodeError)?;
+                    binary::decode_as_base64(&value).map_err(YamErr::base_64_err_decode)?;
                 visitor.visit_bytes(&decoded)
             }
-            _ => Err(DeYamlError::ExpectedBytes),
+            _ => Err(YamErr::expected_bytes()),
         }
     }
 
@@ -133,10 +133,10 @@ where
             Some(YamEvent::Scalar(ScalarValue { value, .. })) => {
                 self.skip();
                 let decoded =
-                    binary::decode_as_base64(&value).map_err(DeYamlError::Base64DecodeError)?;
+                    binary::decode_as_base64(&value).map_err(YamErr::base_64_err_decode)?;
                 visitor.visit_bytes(&decoded)
             }
-            _ => Err(DeYamlError::ExpectedBytes),
+            _ => Err(YamErr::expected_bytes()),
         }
     }
 
@@ -160,7 +160,7 @@ where
             self.skip();
             visitor.visit_unit()
         } else {
-            Err(DeYamlError::ExpectedNull)
+            Err(YamErr::expected_null())
         }
     }
 
@@ -169,7 +169,7 @@ where
         V: Visitor<'de>,
     {
         if !matches!(self.skip_doc(), Some(YamEvent::SeqStart(_, _))) {
-            return Err(DeYamlError::UnExpectedEvent(
+            return Err(YamErr::unexpected_event(
                 self.last_event.as_simple_str(),
                 "SeqStart",
             ));
@@ -179,7 +179,7 @@ where
         if !matches!(self.last_event, YamEvent::SeqEnd)
             && !matches!(self.next_el(), Some(YamEvent::SeqEnd))
         {
-            return Err(DeYamlError::UnExpectedEvent(
+            return Err(YamErr::unexpected_event(
                 self.last_event.as_simple_str(),
                 "SeqEnd",
             ));
@@ -193,7 +193,7 @@ where
         V: Visitor<'de>,
     {
         if !matches!(self.skip_doc(), Some(YamEvent::MapStart(_, _))) {
-            return Err(DeYamlError::UnExpectedEvent(
+            return Err(YamErr::unexpected_event(
                 self.last_event.as_simple_str(),
                 "MapStart",
             ));
@@ -203,7 +203,7 @@ where
         if !matches!(self.last_event, YamEvent::MapEnd)
             && !matches!(self.next_el(), Some(YamEvent::MapEnd))
         {
-            return Err(DeYamlError::UnExpectedEvent(
+            return Err(YamErr::unexpected_event(
                 self.last_event.as_simple_str(),
                 "MapEnd",
             ));
@@ -228,14 +228,14 @@ where
                 let value = visitor.visit_map(SeqCollection::new_map(self))?;
 
                 if !matches!(self.next_el(), Some(YamEvent::MapEnd)) {
-                    return Err(DeYamlError::UnExpectedEvent(
+                    return Err(YamErr::unexpected_event(
                         self.last_event.as_simple_str(),
                         "MapEnd",
                     ));
                 }
                 Ok(value)
             }
-            _ => Err(DeYamlError::Custom(
+            _ => Err(YamErr::custom(
                 "Expected struct to start with MapStart".to_string(),
             )),
         }
@@ -260,14 +260,14 @@ where
                 let value = visitor.visit_enum(Enum::new(self))?;
 
                 if !matches!(self.next_el(), Some(YamEvent::MapEnd)) {
-                    return Err(DeYamlError::UnExpectedEvent(
+                    return Err(YamErr::unexpected_event(
                         self.last_event.as_simple_str(),
                         "MapEnd",
                     ));
                 }
                 Ok(value)
             }
-            _ => Err(DeYamlError::Custom("Expected enum".to_string())),
+            _ => Err(YamErr::custom("Expected enum".to_string())),
         }
     }
 
@@ -296,51 +296,89 @@ where
 }
 
 #[derive(Debug, PartialEq)]
-pub enum DeYamlError {
-    ParserError,
-    Custom(String),
-    ExpectedNull,
-    ExpectedVariantKey,
-    ExpectedBytes,
-    Base64DecodeError(DecodeError),
-    InvalidLength(usize),
-    InvalidType,
-    UnExpectedEvent(&'static str, &'static str),
+/// This type represents all possible errors that can occur when serializing or deserializing YAML.
+pub struct YamErr {
+    /// The `Box` allows us to keep size of `YamErr` small.
+    err: Box<ErrorImpl>,
 }
 
-impl StdError for DeYamlError {}
+#[derive(Debug, PartialEq)]
+struct ErrorImpl {
+    error_code: ErrorCode,
+    span: Span,
+}
 
-impl de::Error for DeYamlError {
+impl Display for YamErr {
+    fn fmt(&self, f: &mut Formatter<'_>) -> core::fmt::Result {
+        writeln!(f, "{}", self.err.error_code)
+    }
+}
+
+impl StdError for YamErr {}
+
+impl Error for YamErr {
     fn custom<T>(msg: T) -> Self
     where
         T: Display,
     {
         let info = format!("{msg}");
-        DeYamlError::Custom(info)
+        YamErr::custom_err(info)
     }
 }
 
-pub(crate) const PARSER_ERROR: &str = "Invalid Yaml";
-pub(crate) const EXPECTED_NULL: &str = "Expected null";
-
-impl Display for DeYamlError {
-    fn fmt(&self, f: &mut Formatter<'_>) -> core::fmt::Result {
-        match self {
-            DeYamlError::ParserError => write!(f, "{PARSER_ERROR}")?,
-            DeYamlError::Custom(msg) => write!(f, "{msg}")?,
-            DeYamlError::ExpectedNull => write!(f, "{EXPECTED_NULL}")?,
-            DeYamlError::ExpectedBytes => write!(f, "Expected to find bytes")?,
-            DeYamlError::Base64DecodeError(msg) => write!(f, "Base 64 Decoder error {msg}")?,
-            DeYamlError::UnExpectedEvent(actual, expected) => {
-                write!(f, "Expected {expected} event instead got {actual} event")?;
-            }
-            DeYamlError::InvalidLength(_len) => {
-                write!(f, "Fewer elements in map")?;
-            }
-            DeYamlError::InvalidType => write!(f, "Invalid type map")?,
-            DeYamlError::ExpectedVariantKey => write!(f, "Expected a string as variant name")?,
+impl YamErr {
+    fn custom_err(info: String) -> Self {
+        YamErr {
+            err: Box::new(ErrorImpl {
+                span: Span::default(),
+                error_code: ErrorCode::Custom(info),
+            }),
         }
-        Ok(())
+    }
+
+    fn unexpected_event(expected: &'static str, found: &'static str) -> Self {
+        YamErr {
+            err: Box::new(ErrorImpl {
+                span: Span::default(),
+                error_code: ErrorCode::UnExpectedEvent { expected, found },
+            }),
+        }
+    }
+
+    fn base_64_err_decode(err: DecodeError) -> Self {
+        YamErr {
+            err: Box::new(ErrorImpl {
+                span: Span::default(),
+                error_code: ErrorCode::Base64DecodeErr(err),
+            }),
+        }
+    }
+
+    fn expected_bytes() -> Self {
+        YamErr {
+            err: Box::new(ErrorImpl {
+                span: Span::default(),
+                error_code: ErrorCode::Base64ExpectedBytes,
+            }),
+        }
+    }
+
+    pub(crate) fn expected_null() -> Self {
+        YamErr {
+            err: Box::new(ErrorImpl {
+                span: Span::default(),
+                error_code: ErrorCode::ExpectedNull,
+            }),
+        }
+    }
+
+    pub(crate) fn expected_variant_key() -> Self {
+        YamErr {
+            err: Box::new(ErrorImpl {
+                span: Span::default(),
+                error_code: ErrorCode::ExpectedVariantKey,
+            }),
+        }
     }
 }
 
@@ -369,7 +407,7 @@ impl<'de, R> SeqAccess<'de> for SeqCollection<'_, 'de, R>
 where
     R: Source,
 {
-    type Error = DeYamlError;
+    type Error = YamErr;
 
     fn next_element_seed<T>(&mut self, seed: T) -> Result<Option<T::Value>, Self::Error>
     where
@@ -377,9 +415,10 @@ where
     {
         match self.iter.next_el() {
             Some(YamEvent::SeqEnd) => Ok(None),
-            Some(YamEvent::DocEnd | YamEvent::StreamEnd) | None => Err(
-                DeYamlError::UnExpectedEvent(self.iter.last_event.as_simple_str(), "SeqEnd"),
-            ),
+            Some(YamEvent::DocEnd | YamEvent::StreamEnd) | None => Err(YamErr::unexpected_event(
+                self.iter.last_event.as_simple_str(),
+                "SeqEnd",
+            )),
             Some(_) => seed.deserialize(&mut *self.iter).map(Some),
         }
     }
@@ -389,7 +428,7 @@ impl<'de, R> MapAccess<'de> for SeqCollection<'_, 'de, R>
 where
     R: Source,
 {
-    type Error = DeYamlError;
+    type Error = YamErr;
 
     fn next_key_seed<K>(&mut self, seed: K) -> Result<Option<K::Value>, Self::Error>
     where
@@ -398,9 +437,10 @@ where
         let ev = self.iter.next_el();
         match ev {
             Some(YamEvent::MapEnd) => Ok(None),
-            Some(YamEvent::DocEnd | YamEvent::StreamEnd) | None => Err(
-                DeYamlError::UnExpectedEvent(self.iter.last_event.as_simple_str(), "MapEnd"),
-            ),
+            Some(YamEvent::DocEnd | YamEvent::StreamEnd) | None => Err(YamErr::unexpected_event(
+                self.iter.last_event.as_simple_str(),
+                "MapEnd",
+            )),
             Some(_) => seed.deserialize(&mut *self.iter).map(Some),
         }
     }
@@ -437,7 +477,7 @@ where
     'de: 'a,
     R: Source,
 {
-    type Error = DeYamlError;
+    type Error = YamErr;
     type Variant = Self;
 
     fn variant_seed<V>(self, seed: V) -> Result<(V::Value, Self::Variant), Self::Error>
@@ -454,7 +494,7 @@ where
     'de: 'a,
     R: Source,
 {
-    type Error = DeYamlError;
+    type Error = YamErr;
 
     fn unit_variant(self) -> Result<(), Self::Error> {
         de::Deserialize::deserialize(self.de)
@@ -488,7 +528,9 @@ where
 
 #[cfg(test)]
 mod test {
-    use crate::serde::de::{DeYamlError, EXPECTED_NULL};
+    pub(crate) const PARSER_ERROR: &str = "Invalid Yaml";
+    pub(crate) const EXPECTED_NULL: &str = "Expected null";
+    use crate::serde::de::YamErr;
     use alloc::format;
     use alloc::string::ToString;
 
@@ -497,43 +539,43 @@ mod test {
         let evil_input = "true";
         assert_eq!(
             from_str::<i8>(evil_input).unwrap_err(),
-            DeYamlError::Custom(r#"invalid type: boolean `true`, expected i8"#.to_string()),
+            YamErr::custom(r#"invalid type: boolean `true`, expected i8"#.to_string()),
         );
         assert_eq!(
             from_str::<i16>(evil_input).unwrap_err(),
-            DeYamlError::Custom(r#"invalid type: boolean `true`, expected i16"#.to_string()),
+            YamErr::custom(r#"invalid type: boolean `true`, expected i16"#.to_string()),
         );
         assert_eq!(
             from_str::<i32>(evil_input).unwrap_err(),
-            DeYamlError::Custom(r#"invalid type: boolean `true`, expected i32"#.to_string()),
+            YamErr::custom(r#"invalid type: boolean `true`, expected i32"#.to_string()),
         );
         assert_eq!(
             from_str::<i64>(evil_input).unwrap_err(),
-            DeYamlError::Custom(r#"invalid type: boolean `true`, expected i64"#.to_string()),
+            YamErr::custom(r#"invalid type: boolean `true`, expected i64"#.to_string()),
         );
         assert_eq!(
             from_str::<u8>(evil_input).unwrap_err(),
-            DeYamlError::Custom(r#"invalid type: boolean `true`, expected u8"#.to_string()),
+            YamErr::custom(r#"invalid type: boolean `true`, expected u8"#.to_string()),
         );
         assert_eq!(
             from_str::<u16>(evil_input).unwrap_err(),
-            DeYamlError::Custom(r#"invalid type: boolean `true`, expected u16"#.to_string()),
+            YamErr::custom(r#"invalid type: boolean `true`, expected u16"#.to_string()),
         );
         assert_eq!(
             from_str::<u32>(evil_input).unwrap_err(),
-            DeYamlError::Custom(r#"invalid type: boolean `true`, expected u32"#.to_string()),
+            YamErr::custom(r#"invalid type: boolean `true`, expected u32"#.to_string()),
         );
         assert_eq!(
             from_str::<u64>(evil_input).unwrap_err(),
-            DeYamlError::Custom(r#"invalid type: boolean `true`, expected u64"#.to_string()),
+            YamErr::custom(r#"invalid type: boolean `true`, expected u64"#.to_string()),
         );
         assert_eq!(
             from_str::<f32>(evil_input).unwrap_err(),
-            DeYamlError::Custom(r#"invalid type: boolean `true`, expected f32"#.to_string()),
+            YamErr::custom(r#"invalid type: boolean `true`, expected f32"#.to_string()),
         );
         assert_eq!(
             from_str::<f64>(evil_input).unwrap_err(),
-            DeYamlError::Custom(r#"invalid type: boolean `true`, expected f64"#.to_string()),
+            YamErr::custom(r#"invalid type: boolean `true`, expected f64"#.to_string()),
         );
 
         assert_eq!(
@@ -557,6 +599,7 @@ mod test {
     use alloc::vec;
     use alloc::vec::Vec;
     use serde::Deserialize;
+    use serde_core::de::Error;
 
     #[test]
     fn test_nested_collections() {

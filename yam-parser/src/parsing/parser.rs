@@ -9,7 +9,7 @@ use crate::parsing::{Tag, TokenType};
 use crate::source::Source;
 use crate::source::byte_buf::{BufBytesSource, BufferedBytesSourceIter};
 use crate::source::in_mem::InMemSource;
-use crate::{Marker, ScalarType, Span, YamError};
+use crate::{ErrorCode, Marker, ScalarType, Span};
 use alloc::{
     borrow::Cow,
     collections::BTreeMap,
@@ -401,7 +401,7 @@ impl<'input, R: EventReceiver<'input>> SpanEventReceiver<'input> for R {
 }
 
 /// A convenience alias for a `Result` of a parser event.
-pub type ParseResult<'input> = Result<(Event<'input>, Span), YamError>;
+pub type ParseResult<'input> = Result<(Event<'input>, Span), ErrorCode>;
 
 impl<'input, T: Source> YamParser<'input, T> {
     /// Create a new instance of a parser from the given input of characters.
@@ -460,7 +460,7 @@ impl<'input, T: Source> YamParser<'input, T> {
     ///
     /// # Errors
     /// Returns `YamlResult` when loading the next event fails.
-    pub fn peek(&mut self) -> Option<Result<&(Event<'input>, Span), YamError>> {
+    pub fn peek(&mut self) -> Option<Result<&(Event<'input>, Span), ErrorCode>> {
         if let Some(ref x) = self.current {
             Some(Ok(x))
         } else {
@@ -545,7 +545,7 @@ impl<'input, T: Source> YamParser<'input, T> {
     /// This function will return an `Err(YamlError)` if scanning the next token encounters any issues.
     ///
     #[inline]
-    fn peek_token(&mut self) -> Result<&Token<'_>, YamError> {
+    fn peek_token(&mut self) -> Result<&Token<'_>, ErrorCode> {
         // The token is usually already cached, so keep that path small. Scanning inlines most of
         // the scanner, and doing it in this function would make every peek pay for its large
         // stack frame.
@@ -569,7 +569,7 @@ impl<'input, T: Source> YamParser<'input, T> {
     /// Scans tokens until a non-comment token is cached in `self.token`.
     #[cfg(feature = "comment")]
     #[inline(never)]
-    fn fill_token(&mut self) -> Result<(), YamError> {
+    fn fill_token(&mut self) -> Result<(), ErrorCode> {
         loop {
             match self.token {
                 None => self.scan_next_token()?,
@@ -589,7 +589,7 @@ impl<'input, T: Source> YamParser<'input, T> {
     /// Scans the next token into `self.token`.
     #[cfg(not(feature = "comment"))]
     #[inline(never)]
-    fn fill_token(&mut self) -> Result<(), YamError> {
+    fn fill_token(&mut self) -> Result<(), ErrorCode> {
         self.scan_next_token()
     }
 
@@ -604,7 +604,7 @@ impl<'input, T: Source> YamParser<'input, T> {
     /// - Returns `YamlError` if:
     ///   - The scanner has reached the end of the input with no more tokens.
     ///   - A scanner error has occurred during tokenization.
-    fn scan_next_token(&mut self) -> Result<(), YamError> {
+    fn scan_next_token(&mut self) -> Result<(), ErrorCode> {
         self.scanner.next_token_into(&mut self.token)
     }
 
@@ -652,14 +652,14 @@ impl<'input, T: Source> YamParser<'input, T> {
     /// former is enough to call this function.
     /// # Errors
     /// Returns `YamlResult` when loading fails.
-    pub fn load<R>(&mut self, recv: &mut R, multi: bool) -> Result<(), YamError>
+    pub fn load<R>(&mut self, recv: &mut R, multi: bool) -> Result<(), ErrorCode>
     where
         R: SpanEventReceiver<'input>,
     {
         if !self.scanner.stream_start_produced {
             let (ev, span) = self.next_event_impl()?;
             if ev != Event::StreamStart {
-                return Err(YamError::new_str(
+                return Err(ErrorCode::new_str(
                     span.start,
                     "did not find expected <stream-start>",
                 ));
@@ -693,9 +693,9 @@ impl<'input, T: Source> YamParser<'input, T> {
         first_ev: Event<'input>,
         span: Span,
         recv: &mut R,
-    ) -> Result<(), YamError> {
+    ) -> Result<(), ErrorCode> {
         if !matches!(first_ev, Event::DocumentStart(_)) {
-            return Err(YamError::new_str(
+            return Err(ErrorCode::new_str(
                 span.start,
                 "did not find expected <document-start>",
             ));
@@ -718,7 +718,7 @@ impl<'input, T: Source> YamParser<'input, T> {
         first_ev: Event<'input>,
         span: Span,
         recv: &mut R,
-    ) -> Result<(), YamError> {
+    ) -> Result<(), ErrorCode> {
         match first_ev {
             Event::Alias(..) | Event::Scalar(..) => {
                 recv.on_event(first_ev, span);
@@ -738,7 +738,10 @@ impl<'input, T: Source> YamParser<'input, T> {
         }
     }
 
-    fn load_mapping<R: SpanEventReceiver<'input>>(&mut self, recv: &mut R) -> Result<(), YamError> {
+    fn load_mapping<R: SpanEventReceiver<'input>>(
+        &mut self,
+        recv: &mut R,
+    ) -> Result<(), ErrorCode> {
         let (mut key_ev, mut key_mark) = self.next_event_impl()?;
         while key_ev != Event::MappingEnd {
             // key
@@ -760,7 +763,7 @@ impl<'input, T: Source> YamParser<'input, T> {
     fn load_sequence<R: SpanEventReceiver<'input>>(
         &mut self,
         recv: &mut R,
-    ) -> Result<(), YamError> {
+    ) -> Result<(), ErrorCode> {
         let (mut ev, mut mark) = self.next_event_impl()?;
         while ev != Event::SequenceEnd {
             self.load_node(ev, mark, recv)?;
@@ -832,7 +835,7 @@ impl<'input, T: Source> YamParser<'input, T> {
                 self.skip();
                 Ok((Event::StreamStart, span))
             }
-            Token { span, .. } => Err(YamError::new_str(
+            Token { span, .. } => Err(ErrorCode::new_str(
                 span.start,
                 "did not find expected <stream-start>",
             )),
@@ -880,7 +883,7 @@ impl<'input, T: Source> YamParser<'input, T> {
         }
     }
 
-    fn parser_process_directives(&mut self) -> Result<(), YamError> {
+    fn parser_process_directives(&mut self) -> Result<(), ErrorCode> {
         let mut version_directive_received = false;
         loop {
             let mut tags = BTreeMap::new();
@@ -895,7 +898,10 @@ impl<'input, T: Source> YamParser<'input, T> {
                     //        "found incompatible YAML document"));
                     //}
                     if version_directive_received {
-                        return Err(YamError::new_str(span.start, "duplicate version directive"));
+                        return Err(ErrorCode::new_str(
+                            span.start,
+                            "duplicate version directive",
+                        ));
                     }
                     version_directive_received = true;
                 }
@@ -904,7 +910,7 @@ impl<'input, T: Source> YamParser<'input, T> {
                     token_type: TokenType::TagDirective { handle, prefix },
                 } => {
                     if tags.contains_key(&**handle) {
-                        return Err(YamError::new_str(
+                        return Err(ErrorCode::new_str(
                             span.start,
                             "the TAG directive must only be given at most once per handle in the same document",
                         ));
@@ -935,7 +941,7 @@ impl<'input, T: Source> YamParser<'input, T> {
                 self.skip();
                 Ok((Event::DocumentStart(true), span))
             }
-            Token { span, .. } => Err(YamError::new_str(
+            Token { span, .. } => Err(ErrorCode::new_str(
                 span.start,
                 "did not find expected <document start>",
             )),
@@ -992,7 +998,7 @@ impl<'input, T: Source> YamParser<'input, T> {
                 token_type: TokenType::VersionDirective { .. } | TokenType::TagDirective { .. },
             } = *self.peek_token()?
             {
-                return Err(YamError::new_str(
+                return Err(ErrorCode::new_str(
                     span.start,
                     "missing explicit document end marker before directive",
                 ));
@@ -1034,7 +1040,7 @@ impl<'input, T: Source> YamParser<'input, T> {
                 } = self.fetch_token()
                 {
                     return match self.anchors.get(&*name) {
-                        None => Err(YamError::new_str(
+                        None => Err(ErrorCode::new_str(
                             span.start,
                             "while parsing node, found unknown anchor",
                         )),
@@ -1166,7 +1172,7 @@ impl<'input, T: Source> YamParser<'input, T> {
                     span,
                 ))
             }
-            Token { span, .. } => Err(YamError::new_str(
+            Token { span, .. } => Err(ErrorCode::new_str(
                 span.start,
                 "while parsing a node, did not find expected node content",
             )),
@@ -1218,7 +1224,7 @@ impl<'input, T: Source> YamParser<'input, T> {
                 self.skip();
                 Ok((Event::MappingEnd, span))
             }
-            Token { span, .. } => Err(YamError::new_str(
+            Token { span, .. } => Err(ErrorCode::new_str(
                 span.start,
                 "while parsing a block mapping, did not find expected key",
             )),
@@ -1278,7 +1284,7 @@ impl<'input, T: Source> YamParser<'input, T> {
                                 span: _,
                             } => self.skip(),
                             Token { span, .. } => {
-                                return Err(YamError::new_str(
+                                return Err(ErrorCode::new_str(
                                     span.start,
                                     "while parsing a flow mapping, did not find expected ',' or '}'",
                                 ));
@@ -1390,7 +1396,7 @@ impl<'input, T: Source> YamParser<'input, T> {
                 self.skip();
             }
             Token { span, .. } if !first => {
-                return Err(YamError::new_str(
+                return Err(ErrorCode::new_str(
                     span.start,
                     "while parsing a flow sequence, expected ',' or ']'",
                 ));
@@ -1488,7 +1494,7 @@ impl<'input, T: Source> YamParser<'input, T> {
                     self.parse_node(true, false)
                 }
             }
-            Token { span, .. } => Err(YamError::new_str(
+            Token { span, .. } => Err(ErrorCode::new_str(
                 span.start,
                 "while parsing a block collection, did not find expected '-' indicator",
             )),
@@ -1561,7 +1567,7 @@ impl<'input, T: Source> YamParser<'input, T> {
         span: Span,
         handle: &str,
         suffix: String,
-    ) -> Result<Cow<'input, Tag>, YamError> {
+    ) -> Result<Cow<'input, Tag>, ErrorCode> {
         let tag = if handle == "!!" {
             // "!!" is a shorthand for "tag:yaml.org,2002:". However, that default can be
             // overridden.
@@ -1598,7 +1604,7 @@ impl<'input, T: Source> YamParser<'input, T> {
                 // If the handle is of the form "!foo!", this cannot be a local handle, and we need
                 // to error.
                 if handle.len() >= 2 && handle.starts_with('!') && handle.ends_with('!') {
-                    return Err(YamError::new_str(span.start, "the handle wasn't declared"));
+                    return Err(ErrorCode::new_str(span.start, "the handle wasn't declared"));
                 }
                 Tag {
                     handle: handle.to_string(),
@@ -1630,7 +1636,7 @@ impl KeyFlow {
 }
 
 impl<'input, T: Source> Iterator for YamParser<'input, T> {
-    type Item = Result<(Event<'input>, Span), YamError>;
+    type Item = Result<(Event<'input>, Span), ErrorCode>;
 
     fn next(&mut self) -> Option<Self::Item> {
         self.next_event()

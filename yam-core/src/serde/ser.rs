@@ -1,4 +1,3 @@
-use crate::binary;
 use crate::emitter::YamlWriter;
 use crate::prelude::YamlFormatter;
 use crate::serde::escape_str::{CanBeScalar, escape_double_quotes, escape_single_quotes};
@@ -12,7 +11,7 @@ use ser::{SerializeSeq, Serializer};
 use serde_core::ser::{SerializeMap, SerializeStructVariant};
 pub(crate) use serde_core::{Serialize, ser};
 use unicode_segmentation::UnicodeSegmentation;
-use yam_parser::ScalarType;
+use yam_parser::{ScalarType, binary};
 
 trait YamlWhitespace {
     fn is_splittable_ws(&self) -> bool;

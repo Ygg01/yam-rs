@@ -5,7 +5,7 @@ mod yam_access;
 use crate::prelude::{YamLoader, YamlData};
 use alloc::borrow::Cow;
 use alloc::vec::Vec;
-use yam_parser::YamlError;
+use yam_parser::ErrorCode;
 
 ///
 /// Basic borrowed YAML data structure.
@@ -78,7 +78,7 @@ impl<'a> Yaml<'a> {
     /// ```
     ///
     ///
-    pub fn load_from<S: AsRef<str>>(input: S) -> Result<Vec<Yaml<'a>>, YamlError> {
+    pub fn load_from<S: AsRef<str>>(input: S) -> Result<Vec<Yaml<'a>>, ErrorCode> {
         YamLoader::<Yaml<'a>>::load_from(input)
     }
 
@@ -124,7 +124,7 @@ impl<'a> Yaml<'a> {
     /// This function expects only a single YAML document in the input. Any additional
     /// documents beyond the first will be ignored.
     ///
-    pub fn load_single<S: AsRef<str>>(input: S) -> Result<Yaml<'a>, YamlError> {
+    pub fn load_single<S: AsRef<str>>(input: S) -> Result<Yaml<'a>, ErrorCode> {
         YamLoader::<Yaml<'a>>::load_single(input)
     }
 }

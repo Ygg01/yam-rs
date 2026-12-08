@@ -1,4 +1,3 @@
-use crate::binary::encode_as_base64;
 use crate::node::{Yaml, YamlData, YamlScalar};
 use crate::prelude::{ToMut, ToMutStr, YamlDocAccess, YamlEntry};
 use crate::to_yaml;
@@ -15,6 +14,7 @@ use serde_core::ser::{
 };
 use serde_core::{Serialize, Serializer};
 use yam_parser::Tag;
+use yam_parser::binary::encode_as_base64;
 
 impl<'de, FLOAT, INT, STR> Serialize for Yaml<'de, FLOAT, INT, STR>
 where

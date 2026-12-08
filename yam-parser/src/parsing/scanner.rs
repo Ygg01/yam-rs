@@ -6,7 +6,7 @@ use crate::parsing::{ChompIndicator, TokenType};
 
 use crate::ScalarType::Plain;
 use crate::source::Source;
-use crate::{Marker, ScalarType, ScanResult, Span, YamError, YamlResult};
+use crate::{ErrorCode, Marker, ScalarType, ScanResult, Span, YamlResult};
 use alloc::borrow::Cow;
 use alloc::collections::VecDeque;
 use alloc::format;
@@ -94,7 +94,7 @@ pub struct YamScanner<'input, S> {
     src: S,
     pub(crate) mark: Marker,
     tokens: VecDeque<Token<'input>>,
-    pub(crate) error: Option<YamError>,
+    pub(crate) error: Option<ErrorCode>,
 
     simple_keys: Vec<SimpleKey>,
     indents: Vec<Indent>,
@@ -174,7 +174,7 @@ impl<'input, S: Source> YamScanner<'input, S> {
         }
 
         let Some(tok) = self.tokens.pop_front() else {
-            return Err(YamError::UnexpectedEof);
+            return Err(ErrorCode::UnexpectedEof);
         };
         self.token_popped(&tok);
 
@@ -200,14 +200,14 @@ impl<'input, S: Source> YamScanner<'input, S> {
                         self.token_popped(tok);
                         return Ok(());
                     }
-                    self.error = Some(YamError::UnexpectedEof);
+                    self.error = Some(ErrorCode::UnexpectedEof);
                 }
                 Err(e) => self.error = Some(e),
             }
         }
         Err(match &self.error {
             Some(e) => e.clone(),
-            None => YamError::new_str(self.mark, "unexpected eof"),
+            None => ErrorCode::new_str(self.mark, "unexpected eof"),
         })
     }
 
@@ -298,7 +298,7 @@ impl<'input, S: Source> YamScanner<'input, S> {
         }
 
         if self.mark.col < self.indent {
-            return Err(YamError::new_str(self.mark, "invalid indentation"));
+            return Err(ErrorCode::new_str(self.mark, "invalid indentation"));
         }
 
         self.fetch_main_loop()
@@ -309,7 +309,7 @@ impl<'input, S: Source> YamScanner<'input, S> {
         // had. If one was required, however, that was an error, and we must propagate it.
         for sk in &mut self.simple_keys {
             if sk.required && sk.possible {
-                return Err(YamError::new_str(self.mark, "simple key expected"));
+                return Err(ErrorCode::new_str(self.mark, "simple key expected"));
             }
             sk.possible = false;
         }
@@ -386,7 +386,7 @@ impl<'input, S: Source> YamScanner<'input, S> {
             }
             [b'%' | b'@' | b'`', _] => {
                 let chr = self.src.peek_char();
-                Err(YamError::new_str(
+                Err(ErrorCode::new_str(
                     self.mark,
                     &format!("Unexpected character `{chr}`"),
                 ))
@@ -490,14 +490,14 @@ impl<'input, S: Source> YamScanner<'input, S> {
     fn fetch_block_entry(&mut self) -> ScanResult {
         if self.flow_level > 0 {
             // - * only allowed in block
-            return Err(YamError::new_str(
+            return Err(ErrorCode::new_str(
                 self.mark,
                 r#""-" is only valid inside a block"#,
             ));
         }
         // Check if we are allowed to start a new entry.
         if !self.simple_key_allowed {
-            return Err(YamError::new_str(
+            return Err(ErrorCode::new_str(
                 self.mark,
                 "block sequence entries are not allowed in this context",
             ));
@@ -512,7 +512,7 @@ impl<'input, S: Source> YamScanner<'input, S> {
             && span.start.col == 1
             && self.indent > 0
         {
-            return Err(YamError::new_str(
+            return Err(ErrorCode::new_str(
                 self.mark,
                 "block sequence entries are not allowed in this context",
             ));
@@ -526,7 +526,7 @@ impl<'input, S: Source> YamScanner<'input, S> {
         self.roll_indent(mark.col, None, TokenType::BlockSequenceStart, mark);
         let res = self.skip_ws_to_eol(SkipTabs::Yes, false)?;
         if res.found_tabs() && (b'-' == self.src.peekz(0)) && is_blank_or_break(self.src.peekz(1)) {
-            return Err(YamError::new_str(
+            return Err(ErrorCode::new_str(
                 self.mark,
                 "'-' must be followed by a valid YAML whitespace",
             ));
@@ -555,7 +555,7 @@ impl<'input, S: Source> YamScanner<'input, S> {
         if self.flow_level == 0 {
             // Check if we are allowed to start a new key (not necessarily simple).
             if !self.simple_key_allowed {
-                return Err(YamError::new_str(
+                return Err(ErrorCode::new_str(
                     self.mark,
                     "mapping keys are not allowed in this context",
                 ));
@@ -578,7 +578,7 @@ impl<'input, S: Source> YamScanner<'input, S> {
         self.skip_non_blank();
         self.skip_yaml_whitespace()?;
         if self.src.peekz(0) == b'\t' {
-            return Err(YamError::new_str(
+            return Err(ErrorCode::new_str(
                 self.mark,
                 "tabs disallowed in this context",
             ));
@@ -627,7 +627,7 @@ impl<'input, S: Source> YamScanner<'input, S> {
         }
 
         if need_whitespace {
-            Err(YamError::new_str(self.mark, "expected whitespace"))
+            Err(ErrorCode::new_str(self.mark, "expected whitespace"))
         } else {
             Ok(())
         }
@@ -650,7 +650,7 @@ impl<'input, S: Source> YamScanner<'input, S> {
                 .has_valid_yaml_ws()
             && (self.src.peekz(0) == b'-' || is_alpha(self.src.peekz(0)))
         {
-            return Err(YamError::new_str(
+            return Err(ErrorCode::new_str(
                 self.mark,
                 "':' must be followed by a valid YAML whitespace",
             ));
@@ -665,7 +665,7 @@ impl<'input, S: Source> YamScanner<'input, S> {
             self.insert_token(sk.token_number - self.tokens_parsed, tok);
             if is_implicit_flow_mapping {
                 if sk.mark.line < start_mark.line {
-                    return Err(YamError::new_str(
+                    return Err(ErrorCode::new_str(
                         start_mark,
                         "illegal placement of ':' indicator",
                     ));
@@ -700,7 +700,7 @@ impl<'input, S: Source> YamScanner<'input, S> {
             // The ':' indicator follows a complex key.
             if self.flow_level == 0 {
                 if !self.simple_key_allowed {
-                    return Err(YamError::new_str(
+                    return Err(ErrorCode::new_str(
                         start_mark,
                         "mapping values are not allowed in this context",
                     ));
@@ -740,7 +740,7 @@ impl<'input, S: Source> YamScanner<'input, S> {
         // flow character), but the ']' is not the value. The value is an invisible empty
         // space which is represented as null ('~').
         if self.mark.pos != self.adjacent_value_allowed_at && matches!(nc, b'[' | b'{') {
-            return Err(YamError::new_str(
+            return Err(ErrorCode::new_str(
                 self.mark,
                 "':' may not precede any of `[{` in flow mapping",
             ));
@@ -810,7 +810,7 @@ impl<'input, S: Source> YamScanner<'input, S> {
         if is_breakz(self.src.peekz(0)) || self.src.peekz(0) == b'#' {
             Ok(())
         } else {
-            Err(YamError::new_str(
+            Err(ErrorCode::new_str(
                 self.mark,
                 "Invalid content after document end marker",
             ))
@@ -826,12 +826,16 @@ impl<'input, S: Source> YamScanner<'input, S> {
         self.leading_whitespace = false;
     }
 
-    fn skip_ws_to_eol(&mut self, skip_tabs: SkipTabs, prev_ws: bool) -> Result<SkipTabs, YamError> {
+    fn skip_ws_to_eol(
+        &mut self,
+        skip_tabs: SkipTabs,
+        prev_ws: bool,
+    ) -> Result<SkipTabs, ErrorCode> {
         let (n_bytes, result) = self.src.skip_ws_to_eol(skip_tabs.is_ignore_tabs(), prev_ws);
 
         self.mark.col += n_bytes;
         self.mark.pos += n_bytes as usize;
-        result.map_err(|message| YamError::new_str(self.mark, message))
+        result.map_err(|message| ErrorCode::new_str(self.mark, message))
     }
 
     #[inline]
@@ -896,7 +900,7 @@ impl<'input, S: Source> YamScanner<'input, S> {
                     self.skip_ws_to_eol(SkipTabs::Yes, false)?;
                     // If we have content on that line with a tab, return an error.
                     if !is_breakz(self.src.peekz(0)) {
-                        return Err(YamError::new_str(
+                        return Err(ErrorCode::new_str(
                             self.mark,
                             "tabs disallowed within this context (block indentation)",
                         ));
@@ -963,7 +967,7 @@ impl<'input, S: Source> YamScanner<'input, S> {
             self.skip_linebreak();
             Ok(tok)
         } else {
-            Err(YamError::new_str(
+            Err(ErrorCode::new_str(
                 start_mark,
                 "while scanning a directive, did not find expected comment or line break",
             ))
@@ -971,13 +975,13 @@ impl<'input, S: Source> YamScanner<'input, S> {
     }
 
     #[allow(clippy::too_many_lines, clippy::cast_possible_truncation)]
-    fn scan_plain_scalar(&mut self) -> Result<Token<'input>, YamError> {
+    fn scan_plain_scalar(&mut self) -> Result<Token<'input>, ErrorCode> {
         self.unroll_non_block_indents();
         let indent = self.indent + 1;
         let start_mark = self.mark;
 
         if self.flow_level > 0 && start_mark.col < indent {
-            return Err(YamError::new_str(
+            return Err(ErrorCode::new_str(
                 start_mark,
                 "invalid indentation in flow construct",
             ));
@@ -997,7 +1001,7 @@ impl<'input, S: Source> YamScanner<'input, S> {
             }
 
             if self.flow_level > 0 && self.src.peekz(0) == b'-' && is_flow(self.src.peekz(1)) {
-                return Err(YamError::new_str(
+                return Err(ErrorCode::new_str(
                     self.mark,
                     "plain scalar cannot start with '-' followed by ,[]{}",
                 ));
@@ -1056,7 +1060,7 @@ impl<'input, S: Source> YamScanner<'input, S> {
                         // empty. Skip to the end of the line.
                         self.skip_ws_to_eol(SkipTabs::Yes, false)?;
                         if !is_breakz(self.src.peekz(0)) {
-                            return Err(YamError::new_str(
+                            return Err(ErrorCode::new_str(
                                 start_mark,
                                 "while scanning a plain scalar, found a tab",
                             ));
@@ -1095,7 +1099,7 @@ impl<'input, S: Source> YamScanner<'input, S> {
             // `fetch_plain_scalar` must absolutely consume at least one byte. Otherwise,
             // `fetch_next_token` will never stop calling it. An empty plain scalar may happen with
             // erroneous inputs such as "{...".
-            Err(YamError::new_str(
+            Err(ErrorCode::new_str(
                 start_mark,
                 "unexpected end of plain scalar",
             ))
@@ -1111,7 +1115,7 @@ impl<'input, S: Source> YamScanner<'input, S> {
     }
 
     #[allow(clippy::too_many_lines)]
-    fn scan_flow_scalar(&mut self, single: bool) -> Result<Token<'input>, YamError> {
+    fn scan_flow_scalar(&mut self, single: bool) -> Result<Token<'input>, ErrorCode> {
         let start_mark = self.mark;
 
         let mut string = Vec::new();
@@ -1128,21 +1132,21 @@ impl<'input, S: Source> YamScanner<'input, S> {
             self.src.ensure_lookahead(4);
 
             if self.mark.col == 1 && self.src.next_is_document_indicator() {
-                return Err(YamError::new_str(
+                return Err(ErrorCode::new_str(
                     start_mark,
                     "while scanning a quoted scalar, found unexpected document indicator",
                 ));
             }
 
             if self.src.peek_checked(0).is_none() {
-                return Err(YamError::new_str(
+                return Err(ErrorCode::new_str(
                     start_mark,
                     "while scanning a quoted scalar, found unexpected end of stream",
                 ));
             }
 
             if self.mark.col < self.indent {
-                return Err(YamError::new_str(
+                return Err(ErrorCode::new_str(
                     start_mark,
                     "invalid indentation in quoted scalar",
                 ));
@@ -1168,7 +1172,7 @@ impl<'input, S: Source> YamScanner<'input, S> {
                     // Consume a space or a tab character.
                     if leading_blanks {
                         if self.src.peekz(0) == b'\t' && self.mark.col < self.indent {
-                            return Err(YamError::new_str(
+                            return Err(ErrorCode::new_str(
                                 self.mark,
                                 "tab cannot be used as indentation",
                             ));
@@ -1234,7 +1238,7 @@ impl<'input, S: Source> YamScanner<'input, S> {
                 self.tokens.push_back(comment);
             }
             _ => {
-                return Err(YamError::new_str(
+                return Err(ErrorCode::new_str(
                     self.mark,
                     "invalid trailing content after double-quoted scalar",
                 ));
@@ -1256,7 +1260,7 @@ impl<'input, S: Source> YamScanner<'input, S> {
     }
 
     #[allow(clippy::cast_possible_truncation, clippy::too_many_lines)]
-    fn scan_block_scalar(&mut self, literal: bool) -> Result<(), YamError> {
+    fn scan_block_scalar(&mut self, literal: bool) -> Result<(), ErrorCode> {
         let start_mark = self.mark;
         let mut chomping = ChompIndicator::Clip;
         let mut increment: usize = 0;
@@ -1288,7 +1292,7 @@ impl<'input, S: Source> YamScanner<'input, S> {
             // ? self.src.lookahead(1);
             if self.src.peekz(0).is_ascii_digit() {
                 if self.src.peekz(0) == b'0' {
-                    return Err(YamError::new_str(
+                    return Err(ErrorCode::new_str(
                         start_mark,
                         "while scanning a block scalar, found an indentation indicator equal to 0",
                     ));
@@ -1298,7 +1302,7 @@ impl<'input, S: Source> YamScanner<'input, S> {
             }
         } else if self.src.peekz(0).is_ascii_digit() {
             if self.src.peekz(0) == b'0' {
-                return Err(YamError::new_str(
+                return Err(ErrorCode::new_str(
                     start_mark,
                     "while scanning a block scalar, found an indentation indicator equal to 0",
                 ));
@@ -1326,7 +1330,7 @@ impl<'input, S: Source> YamScanner<'input, S> {
 
         // Check if we are at the end of the line.
         if !is_breakz(self.src.peekz(0)) {
-            return Err(YamError::new_str(
+            return Err(ErrorCode::new_str(
                 start_mark,
                 "while scanning a block scalar, did not find expected comment or line break",
             ));
@@ -1338,7 +1342,7 @@ impl<'input, S: Source> YamScanner<'input, S> {
         }
 
         if self.src.peekz(0) == b'\t' {
-            return Err(YamError::new_str(
+            return Err(ErrorCode::new_str(
                 start_mark,
                 "a block scalar content cannot start with a tab",
             ));
@@ -1389,7 +1393,7 @@ impl<'input, S: Source> YamScanner<'input, S> {
         }
 
         if self.mark.col < indent && self.mark.col > self.indent {
-            return Err(YamError::new_str(
+            return Err(ErrorCode::new_str(
                 self.mark,
                 "wrongly indented line in block scalar",
             ));
@@ -1475,7 +1479,7 @@ impl<'input, S: Source> YamScanner<'input, S> {
         self.mark.pos += n_chars;
     }
 
-    fn scan_anchor(&mut self, alias: bool) -> Result<Token<'input>, YamError> {
+    fn scan_anchor(&mut self, alias: bool) -> Result<Token<'input>, ErrorCode> {
         let mut string = Vec::new();
         let start_mark = self.mark;
 
@@ -1486,7 +1490,7 @@ impl<'input, S: Source> YamScanner<'input, S> {
         }
 
         if string.is_empty() {
-            return Err(YamError::new_str(
+            return Err(ErrorCode::new_str(
                 start_mark,
                 "while scanning an anchor or alias, did not find expected alphabetic or numeric character",
             ));
@@ -1503,7 +1507,7 @@ impl<'input, S: Source> YamScanner<'input, S> {
         })
     }
 
-    fn scan_tag(&mut self) -> Result<Token<'input>, YamError> {
+    fn scan_tag(&mut self) -> Result<Token<'input>, ErrorCode> {
         let start_mark = self.mark;
         let mut handle = Vec::new();
         let mut suffix;
@@ -1548,14 +1552,14 @@ impl<'input, S: Source> YamScanner<'input, S> {
                 token_type: unsafe { TokenType::new_tag_unchecked(handle, suffix) },
             })
         } else {
-            Err(YamError::new_str(
+            Err(ErrorCode::new_str(
                 start_mark,
                 "while scanning a tag, did not find expected whitespace or line break",
             ))
         }
     }
 
-    fn scan_verbatim_tag(&mut self, start_mark: &Marker) -> Result<Vec<u8>, YamError> {
+    fn scan_verbatim_tag(&mut self, start_mark: &Marker) -> Result<Vec<u8>, ErrorCode> {
         // Eat `!<`
         self.skip_non_blank();
         self.skip_non_blank();
@@ -1566,7 +1570,7 @@ impl<'input, S: Source> YamScanner<'input, S> {
         }
 
         if self.src.peekz(0) != b'>' {
-            return Err(YamError::new_str(
+            return Err(ErrorCode::new_str(
                 *start_mark,
                 "while scanning a verbatim tag, did not find the expected '>'",
             ));
@@ -1577,10 +1581,10 @@ impl<'input, S: Source> YamScanner<'input, S> {
     }
 
     #[allow(clippy::cast_possible_truncation)]
-    fn scan_tag_handle(&mut self, directive: bool, mark: &Marker) -> Result<Vec<u8>, YamError> {
+    fn scan_tag_handle(&mut self, directive: bool, mark: &Marker) -> Result<Vec<u8>, ErrorCode> {
         let mut string = Vec::new();
         if self.src.peekz(0) != b'!' {
-            return Err(YamError::new_str(
+            return Err(ErrorCode::new_str(
                 *mark,
                 "while scanning a tag, did not find expected '!'",
             ));
@@ -1601,7 +1605,7 @@ impl<'input, S: Source> YamScanner<'input, S> {
             // It's either the '!' tag or not really a tag handle.  If it's a %TAG
             // directive, it's an error.  If it's a tag token, it must be a part of
             // URI.
-            return Err(YamError::new_str(
+            return Err(ErrorCode::new_str(
                 *mark,
                 "while parsing a tag directive, did not find expected '!'",
             ));
@@ -1615,7 +1619,7 @@ impl<'input, S: Source> YamScanner<'input, S> {
         _is_secondary: bool,
         head: &[u8],
         mark: &Marker,
-    ) -> Result<Vec<u8>, YamError> {
+    ) -> Result<Vec<u8>, ErrorCode> {
         let mut length = head.len();
         let mut string = Vec::new();
 
@@ -1638,7 +1642,7 @@ impl<'input, S: Source> YamScanner<'input, S> {
         }
 
         if length == 0 {
-            return Err(YamError::new_str(
+            return Err(ErrorCode::new_str(
                 *mark,
                 "while parsing a tag, did not find expected tag URI",
             ));
@@ -1717,7 +1721,7 @@ impl<'input, S: Source> YamScanner<'input, S> {
         string: &mut Vec<u8>,
         leading_blanks: &mut bool,
         start_mark: &Marker,
-    ) -> Result<(), YamError> {
+    ) -> Result<(), ErrorCode> {
         while !is_blank_or_breakz(self.src.peekz(0)) {
             match self.src.peekz(0) {
                 // Check for an escaped single quote.
@@ -1758,7 +1762,7 @@ impl<'input, S: Source> YamScanner<'input, S> {
     fn resolve_flow_scalar_escape_sequence(
         &mut self,
         start_mark: &Marker,
-    ) -> Result<char, YamError> {
+    ) -> Result<char, ErrorCode> {
         let mut code_length = 0usize;
         let mut ret = '\0';
 
@@ -1788,7 +1792,7 @@ impl<'input, S: Source> YamScanner<'input, S> {
             b'u' => code_length = 4,
             b'U' => code_length = 8,
             _ => {
-                return Err(YamError::new_str(
+                return Err(ErrorCode::new_str(
                     *start_mark,
                     "while parsing a quoted scalar, found unknown escape character",
                 ));
@@ -1802,7 +1806,7 @@ impl<'input, S: Source> YamScanner<'input, S> {
             for i in 0..code_length {
                 let c = self.src.peekz(i);
                 if !c.is_ascii_hexdigit() {
-                    return Err(YamError::new_str(
+                    return Err(ErrorCode::new_str(
                         *start_mark,
                         "while parsing a quoted scalar, did not find expected hexadecimal number",
                     ));
@@ -1811,7 +1815,7 @@ impl<'input, S: Source> YamScanner<'input, S> {
             }
 
             let Some(ch) = char::from_u32(value) else {
-                return Err(YamError::new_str(
+                return Err(ErrorCode::new_str(
                     *start_mark,
                     "while parsing a quoted scalar, found invalid Unicode character escape code",
                 ));
@@ -1910,7 +1914,7 @@ impl<'input, S: Source> YamScanner<'input, S> {
         self.flow_level = self
             .flow_level
             .checked_add(1)
-            .ok_or_else(|| YamError::new_str(self.mark, "recursion limit exceeded"))?;
+            .ok_or_else(|| ErrorCode::new_str(self.mark, "recursion limit exceeded"))?;
         Ok(())
     }
 
@@ -1929,7 +1933,7 @@ impl<'input, S: Source> YamScanner<'input, S> {
                     && (sk.mark.line < self.mark.line || sk.mark.pos + 1024 < self.mark.pos)
             {
                 if sk.required {
-                    return Err(YamError::new_str(self.mark, "simple key expect ':'"));
+                    return Err(ErrorCode::new_str(self.mark, "simple key expect ':'"));
                 }
                 sk.possible = false;
             }
@@ -1940,7 +1944,7 @@ impl<'input, S: Source> YamScanner<'input, S> {
     fn remove_simple_key(&mut self) -> ScanResult {
         let last = self.simple_keys.last_mut().unwrap();
         if last.possible && last.required {
-            return Err(YamError::new_str(self.mark, "simple key expected"));
+            return Err(ErrorCode::new_str(self.mark, "simple key expected"));
         }
 
         last.possible = false;
@@ -1965,7 +1969,7 @@ impl<'input, S: Source> YamScanner<'input, S> {
         }
     }
 
-    fn scan_uri_escapes(&mut self, mark: &Marker) -> Result<Vec<u8>, YamError> {
+    fn scan_uri_escapes(&mut self, mark: &Marker) -> Result<Vec<u8>, ErrorCode> {
         let mut width = 0usize;
         let mut code = 0u32;
         loop {
@@ -1975,7 +1979,7 @@ impl<'input, S: Source> YamScanner<'input, S> {
             let nc = self.src.peekz(2);
 
             if !(self.src.peekz(0) == b'%' && c.is_ascii_hexdigit() && nc.is_ascii_hexdigit()) {
-                return Err(YamError::new_str(
+                return Err(ErrorCode::new_str(
                     *mark,
                     "while parsing a tag, found an invalid escape sequence",
                 ));
@@ -1989,7 +1993,7 @@ impl<'input, S: Source> YamScanner<'input, S> {
                     _ if byte & 0xF0 == 0xE0 => 3,
                     _ if byte & 0xF8 == 0xF0 => 4,
                     _ => {
-                        return Err(YamError::new_str(
+                        return Err(ErrorCode::new_str(
                             *mark,
                             "while parsing a tag, found an incorrect leading UTF-8 byte",
                         ));
@@ -1998,7 +2002,7 @@ impl<'input, S: Source> YamScanner<'input, S> {
                 code = byte;
             } else {
                 if byte & 0xc0 != 0x80 {
-                    return Err(YamError::new_str(
+                    return Err(ErrorCode::new_str(
                         *mark,
                         "while parsing a tag, found an incorrect trailing UTF-8 byte",
                     ));
@@ -2016,7 +2020,7 @@ impl<'input, S: Source> YamScanner<'input, S> {
 
         match char::from_u32(code) {
             Some(ch) => Ok(ch.to_string().as_bytes().to_vec()),
-            None => Err(YamError::new_str(
+            None => Err(ErrorCode::new_str(
                 *mark,
                 "while parsing a tag, found an invalid UTF-8 codepoint",
             )),
@@ -2024,7 +2028,7 @@ impl<'input, S: Source> YamScanner<'input, S> {
     }
 
     #[allow(clippy::cast_possible_truncation)]
-    fn scan_directive_name(&mut self) -> Result<Vec<u8>, YamError> {
+    fn scan_directive_name(&mut self) -> Result<Vec<u8>, ErrorCode> {
         let start_mark = self.mark;
         let mut string = Vec::new();
 
@@ -2033,14 +2037,14 @@ impl<'input, S: Source> YamScanner<'input, S> {
         self.mark.col += n_chars as u32;
 
         if string.is_empty() {
-            return Err(YamError::new_str(
+            return Err(ErrorCode::new_str(
                 start_mark,
                 "while scanning a directive, could not find expected directive name",
             ));
         }
 
         if !is_blank_or_break(self.src.peekz(0)) {
-            return Err(YamError::new_str(
+            return Err(ErrorCode::new_str(
                 start_mark,
                 "while scanning a directive, found unexpected non-alphabetical character",
             ));
@@ -2050,7 +2054,10 @@ impl<'input, S: Source> YamScanner<'input, S> {
     }
 
     #[allow(clippy::cast_possible_truncation)]
-    fn scan_version_directive_value(&mut self, marker: &Marker) -> Result<Token<'input>, YamError> {
+    fn scan_version_directive_value(
+        &mut self,
+        marker: &Marker,
+    ) -> Result<Token<'input>, ErrorCode> {
         let n_blanks = self.src.skip_while_blank();
         self.mark.pos += n_blanks;
         self.mark.col += n_blanks as u32;
@@ -2058,7 +2065,7 @@ impl<'input, S: Source> YamScanner<'input, S> {
         let major = self.scan_version_directive_number(marker)?;
 
         if self.src.peekz(0) != b'.' {
-            return Err(YamError::new_str(
+            return Err(ErrorCode::new_str(
                 *marker,
                 "while scanning a YAML directive, did not find expected digit or '.' character",
             ));
@@ -2074,13 +2081,13 @@ impl<'input, S: Source> YamScanner<'input, S> {
     }
 
     #[allow(clippy::cast_possible_truncation)]
-    fn scan_tag_directive_value(&mut self, mark: &Marker) -> Result<Token<'input>, YamError> {
+    fn scan_tag_directive_value(&mut self, mark: &Marker) -> Result<Token<'input>, ErrorCode> {
         let n_blanks = self.src.skip_while_blank();
         self.mark.pos += n_blanks;
         self.mark.col += n_blanks as u32;
 
         let handle = String::from_utf8(self.scan_tag_handle(true, mark)?)
-            .map_err(|_| YamError::new_str(*mark, "Error decoding tag handle as UTF-8"))?
+            .map_err(|_| ErrorCode::new_str(*mark, "Error decoding tag handle as UTF-8"))?
             .into();
 
         let n_blanks = self.src.skip_while_blank();
@@ -2088,7 +2095,7 @@ impl<'input, S: Source> YamScanner<'input, S> {
         self.mark.col += n_blanks as u32;
 
         let prefix = String::from_utf8(self.scan_tag_prefix(mark)?)
-            .map_err(|_| YamError::new_str(*mark, "Error decoding tag prefix as UTF-8"))?
+            .map_err(|_| ErrorCode::new_str(*mark, "Error decoding tag prefix as UTF-8"))?
             .into();
 
         if is_blank_or_break(self.src.peekz(0)) {
@@ -2098,20 +2105,20 @@ impl<'input, S: Source> YamScanner<'input, S> {
                 token_type: TokenType::TagDirective { prefix, handle },
             })
         } else {
-            Err(YamError::new_str(
+            Err(ErrorCode::new_str(
                 *mark,
                 "while scanning TAG, did not find expected whitespace or line break",
             ))
         }
     }
 
-    fn scan_version_directive_number(&mut self, mark: &Marker) -> Result<u8, YamError> {
+    fn scan_version_directive_number(&mut self, mark: &Marker) -> Result<u8, ErrorCode> {
         let mut val = 0;
         let mut length = 0usize;
         while self.src.peekz(0).is_ascii_digit() {
             let digit = self.src.peekz(0) - b'0';
             if length + 1 > 9 {
-                return Err(YamError::new_str(
+                return Err(ErrorCode::new_str(
                     *mark,
                     "while scanning a YAML directive, found extremely long version number",
                 ));
@@ -2122,7 +2129,7 @@ impl<'input, S: Source> YamScanner<'input, S> {
         }
 
         if length == 0 {
-            return Err(YamError::new_str(
+            return Err(ErrorCode::new_str(
                 *mark,
                 "while scanning a YAML directive, did not find expected version number",
             ));
@@ -2136,7 +2143,7 @@ impl<'input, S: Source> YamScanner<'input, S> {
         &mut self,
         string: &mut Vec<u8>,
         start_mark: &Marker,
-    ) -> Result<(), YamError> {
+    ) -> Result<(), ErrorCode> {
         match self.src.peek_checked(0) {
             Some(b'%') => string.extend_from_slice(&self.scan_uri_escapes(start_mark)?),
             Some(pek) => {
@@ -2151,7 +2158,7 @@ impl<'input, S: Source> YamScanner<'input, S> {
         Ok(())
     }
 
-    fn scan_tag_prefix(&mut self, start_mark: &Marker) -> Result<Vec<u8>, YamError> {
+    fn scan_tag_prefix(&mut self, start_mark: &Marker) -> Result<Vec<u8>, ErrorCode> {
         let mut string = Vec::new();
 
         if self.src.peekz(0) == b'!' {
@@ -2160,7 +2167,7 @@ impl<'input, S: Source> YamScanner<'input, S> {
             self.skip_non_blank();
         } else if !is_tag_char(self.src.peekz(0)) {
             // Otherwise, check if the first global tag character is valid.
-            return Err(YamError::new_str(
+            return Err(ErrorCode::new_str(
                 *start_mark,
                 "invalid global tag character",
             ));

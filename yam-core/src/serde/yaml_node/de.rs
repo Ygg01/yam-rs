@@ -1,14 +1,14 @@
 use crate::node::{Yaml, YamlData, YamlScalar};
 use crate::prelude::{ToMut, ToMutStr, YamlDocAccess, YamlEntry};
-use crate::serde::de::DeYamlError;
+use crate::serde::de::YamErr;
 use alloc::string::{String, ToString};
 use alloc::vec;
 use alloc::vec::Vec;
 use core::fmt::Formatter;
 use core::marker::PhantomData;
 use serde_core::de::{
-    DeserializeSeed, EnumAccess, Error, IntoDeserializer, MapAccess, SeqAccess, VariantAccess,
-    Visitor,
+    DeserializeSeed, EnumAccess, Error, Expected, IntoDeserializer, MapAccess, SeqAccess,
+    Unexpected, VariantAccess, Visitor,
 };
 use serde_core::{Deserialize, Deserializer, forward_to_deserialize_any};
 
@@ -198,7 +198,7 @@ where
     I: Copy + ToMut<i64> + PartialEq,
     S: Clone + ToMutStr<'yaml> + PartialEq,
 {
-    type Error = DeYamlError;
+    type Error = YamErr;
 
     fn next_element_seed<T>(&mut self, seed: T) -> Result<Option<T::Value>, Self::Error>
     where
@@ -231,7 +231,7 @@ where
     I: Copy + ToMut<i64> + PartialEq,
     S: Clone + ToMutStr<'yaml> + PartialEq,
 {
-    type Error = DeYamlError;
+    type Error = YamErr;
 
     fn next_key_seed<K>(&mut self, seed: K) -> Result<Option<K::Value>, Self::Error>
     where
@@ -252,7 +252,7 @@ where
     {
         match self.value.take() {
             Some(value) => seed.deserialize(value),
-            None => Err(DeYamlError::Custom("value is missing".to_string())),
+            None => Err(YamErr::custom("value is missing".to_string())),
         }
     }
 }
@@ -260,7 +260,7 @@ where
 fn visit_sequence<'de: 'yaml, 'yaml, V, F, I, S>(
     array: Vec<Yaml<'yaml, F, I, S>>,
     visitor: V,
-) -> Result<V::Value, DeYamlError>
+) -> Result<V::Value, YamErr>
 where
     V: Visitor<'de>,
     F: Copy + ToMut<f64> + PartialEq,
@@ -274,14 +274,14 @@ where
     if remaining == 0 {
         Ok(seq)
     } else {
-        Err(DeYamlError::InvalidLength(len))
+        Err(YamErr::invalid_length(len, &"fewer elements in array"))
     }
 }
 
 fn visit_entries<'de: 'yaml, 'yaml, V, F, I, S>(
     array: Vec<YamlEntry<'yaml, Yaml<'yaml, F, I, S>>>,
     visitor: V,
-) -> Result<V::Value, DeYamlError>
+) -> Result<V::Value, YamErr>
 where
     V: Visitor<'de>,
     F: Copy + ToMut<f64> + PartialEq,
@@ -295,7 +295,7 @@ where
     if remaining == 0 {
         Ok(seq)
     } else {
-        Err(DeYamlError::InvalidLength(len))
+        Err(YamErr::invalid_length(len, &"fewer entries in a map"))
     }
 }
 
@@ -310,7 +310,7 @@ where
     I: Copy + ToMut<i64> + PartialEq,
     S: Clone + ToMutStr<'yaml> + PartialEq,
 {
-    type Error = DeYamlError;
+    type Error = YamErr;
     type Variant = VariantDeserializer<'yaml, F, I, S>;
 
     fn variant_seed<V>(self, seed: V) -> Result<(V::Value, Self::Variant), Self::Error>
@@ -325,13 +325,45 @@ where
 
 struct VariantDeserializer<'yaml, F, I, S>(Option<Yaml<'yaml, F, I, S>>);
 
+impl<'yaml, F, I, S> Yaml<'yaml, F, I, S>
+where
+    F: Copy + ToMut<f64> + PartialEq,
+    I: Copy + ToMut<i64> + PartialEq,
+    S: Clone + ToMutStr<'yaml> + PartialEq,
+{
+    #[cold]
+    fn invalid_type<E>(&self, exp: &dyn Expected) -> E
+    where
+        E: Error,
+    {
+        Error::invalid_type(self.unexpected(), exp)
+    }
+
+    #[cold]
+    fn unexpected(&self) -> Unexpected<'_> {
+        match self.0 {
+            YamlData::Scalar(YamlScalar::Null(_)) => Unexpected::UnitVariant,
+            YamlData::Scalar(YamlScalar::Bool(b)) => Unexpected::Bool(b),
+            YamlData::Scalar(YamlScalar::Integer(i)) => Unexpected::Signed(i.as_owned()),
+            YamlData::Scalar(YamlScalar::FloatingPoint(f)) => Unexpected::Float(f.as_owned()),
+            YamlData::Scalar(YamlScalar::String(ref s)) => Unexpected::Str(s.as_str()),
+            YamlData::Mapping(_) => Unexpected::Map,
+            YamlData::Sequence(_) => Unexpected::Seq,
+
+            YamlData::BadValue => Unexpected::Unit,
+            YamlData::Tagged(_, ref node) => node.unexpected(),
+            YamlData::Alias(_) => todo!("Implement alias resolution"),
+        }
+    }
+}
+
 impl<'de: 'yaml, 'yaml, F, I, S> VariantAccess<'de> for VariantDeserializer<'yaml, F, I, S>
 where
     F: Copy + ToMut<f64> + PartialEq,
     I: Copy + ToMut<i64> + PartialEq,
     S: Clone + ToMutStr<'yaml> + PartialEq,
 {
-    type Error = DeYamlError;
+    type Error = YamErr;
 
     fn unit_variant(self) -> Result<(), Self::Error> {
         match self.0 {
@@ -346,7 +378,10 @@ where
     {
         match self.0 {
             Some(value) => seed.deserialize(value),
-            None => Err(DeYamlError::InvalidType),
+            None => Err(YamErr::invalid_type(
+                Unexpected::UnitVariant,
+                &"newtype variant",
+            )),
         }
     }
 
@@ -362,7 +397,11 @@ where
                     visit_sequence(vec, visitor)
                 }
             }
-            _ => Err(DeYamlError::InvalidType),
+            Some(other) => Err(YamErr::invalid_type(other.unexpected(), &"tuple variant")),
+            None => Err(YamErr::invalid_type(
+                Unexpected::UnitVariant,
+                &"tuple variant",
+            )),
         }
     }
 
@@ -376,7 +415,14 @@ where
     {
         match self.0 {
             Some(Yaml(YamlData::Mapping(map))) => visit_entries(map, visitor),
-            _ => Err(DeYamlError::InvalidType),
+            Some(x) => Err(YamErr::invalid_type(
+                x.unexpected(),
+                &"expected a struct variant",
+            )),
+            None => Err(YamErr::invalid_type(
+                Unexpected::UnitVariant,
+                &"expected a struct variant",
+            )),
         }
     }
 }
@@ -387,7 +433,7 @@ where
     INT: Copy + ToMut<i64> + PartialEq,
     STR: Clone + ToMutStr<'yaml> + PartialEq,
 {
-    type Error = DeYamlError;
+    type Error = YamErr;
 
     #[inline]
     fn deserialize_any<V>(self, visitor: V) -> Result<V::Value, Self::Error>
@@ -420,7 +466,10 @@ where
     {
         match self.0 {
             YamlData::Scalar(YamlScalar::String(s)) => visitor.visit_str(s.as_str()),
-            _ => Err(DeYamlError::InvalidType),
+            _ => {
+                let type_unexpected = self.unexpected();
+                Err(YamErr::invalid_type(type_unexpected, &""))
+            }
         }
     }
 
@@ -440,7 +489,7 @@ where
         V: Visitor<'de>,
     {
         if !matches!(self, Yaml(YamlData::Scalar(YamlScalar::Null(_)))) {
-            return Err(DeYamlError::ExpectedNull);
+            return Err(YamErr::expected_null());
         }
         visitor.visit_unit()
     }
@@ -473,7 +522,10 @@ where
     {
         match self.0 {
             YamlData::Sequence(seq) => visit_sequence(seq, visitor),
-            _ => Err(DeYamlError::InvalidType),
+            _ => {
+                let type_unexpected = self.unexpected();
+                Err(YamErr::invalid_type(type_unexpected, &"an array"))
+            }
         }
     }
 
@@ -502,7 +554,7 @@ where
     {
         match self.0 {
             YamlData::Mapping(entries) => visit_entries(entries, visitor),
-            _ => Err(DeYamlError::InvalidType),
+            _ => Err(YamErr::invalid_type(self.unexpected(), &"expected a map")),
         }
     }
 
@@ -517,7 +569,10 @@ where
     {
         match self.0 {
             YamlData::Mapping(entries) => visit_entries(entries, visitor),
-            _ => Err(DeYamlError::InvalidType),
+            _ => {
+                let unexpected_type = self.unexpected();
+                Err(YamErr::invalid_type(unexpected_type, &""))
+            }
         }
     }
 
@@ -539,11 +594,11 @@ where
             }),
             YamlData::Mapping(mut mapp) => {
                 if mapp.len() != 1 {
-                    return Err(DeYamlError::ExpectedVariantKey);
+                    return Err(YamErr::expected_variant_key());
                 }
                 let entry = match mapp.pop() {
                     Some(x) => x,
-                    None => return Err(DeYamlError::ExpectedVariantKey),
+                    None => return Err(YamErr::expected_variant_key()),
                 };
 
                 visitor.visit_enum(YamEnumDeserializer::<FLOAT, INT, STR> {
@@ -551,7 +606,7 @@ where
                     value: Some(entry.value),
                 })
             }
-            _ => Err(DeYamlError::InvalidType),
+            _ => Err(YamErr::invalid_type(self.unexpected(), &"expect an enum")),
         }
     }
 
