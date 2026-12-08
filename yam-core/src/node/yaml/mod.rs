@@ -2,6 +2,7 @@ mod eq;
 mod from;
 mod yam_access;
 
+use crate::YamErr;
 use crate::prelude::{YamLoader, YamlData};
 use alloc::borrow::Cow;
 use alloc::vec::Vec;
@@ -78,7 +79,7 @@ impl<'a> Yaml<'a> {
     /// ```
     ///
     ///
-    pub fn load_from<S: AsRef<str>>(input: S) -> Result<Vec<Yaml<'a>>, ErrorCode> {
+    pub fn load_from<S: AsRef<str>>(input: S) -> Result<Vec<Yaml<'a>>, YamErr> {
         YamLoader::<Yaml<'a>>::load_from(input)
     }
 

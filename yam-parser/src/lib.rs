@@ -132,7 +132,7 @@ pub enum ErrorCode {
         expected: &'static str,
         found: &'static str,
     },
-    /// Custom error for serde custom message
+    /// Custom error for Serde custom message
     Custom(String),
     /// Error decoding base64
     Base64DecodeErr(DecodeError),
@@ -166,7 +166,7 @@ impl Display for ErrorCode {
             ErrorCode::Base64DecodeErr(b64) => write!(f, "Error decoding base64 bytes: {}", b64),
             ErrorCode::Base64ExpectedBytes => write!(f, "Expected valid base64 bytes"),
 
-            ErrorCode::ExpectedNull => write!(f, "Expected valid a null!"),
+            ErrorCode::ExpectedNull => write!(f, "Expected a null!"),
             ErrorCode::ExpectedVariantKey => write!(f, "Expected a variant key"),
         }
     }

@@ -1,3 +1,4 @@
+use crate::YamErr;
 use crate::prelude::{
     IsEmpty, NodeType, Span, Tag, ToMut, ToMutStr, YamLoader, YamlAccessError, YamlData,
     YamlDocAccess, YamlEntry, YamlScalar,
@@ -98,7 +99,7 @@ impl<'a> SpanYam<'a> {
     /// ```
     ///
     ///
-    pub fn load_from<S: AsRef<str>>(input: S) -> Result<Vec<SpanYam<'a>>, ErrorCode> {
+    pub fn load_from<S: AsRef<str>>(input: S) -> Result<Vec<SpanYam<'a>>, YamErr> {
         YamLoader::<SpanYam<'a>>::load_from(input)
     }
 

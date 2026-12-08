@@ -26,11 +26,14 @@
 extern crate alloc;
 extern crate core;
 
+use alloc::boxed::Box;
 use alloc::string::String;
-use core::fmt::Error;
+use core::fmt::{Display, Error, Formatter};
 #[doc(hidden)]
 pub use lazy_expander::{Expanable, LazyExpander, LazyExpanderMap, LazyExpanderVec};
+use serde_core::de::StdError;
 use serde_core::{Deserialize, Serialize};
+use yam_parser::{ErrorCode, Span};
 
 pub mod emitter;
 mod lazy_expander;
@@ -42,7 +45,6 @@ pub mod serde;
 
 use crate::node::Yaml;
 use crate::prelude::{ToMut, ToMutStr, YamlFormatter};
-use crate::serde::de::YamErr;
 use crate::serde::yaml_node::ser::YamPhantomSerializer;
 use crate::serde::{de, ser};
 
@@ -57,8 +59,7 @@ use crate::serde::{de, ser};
 /// # Examples
 ///
 /// ```rust
-/// use yam_core::{from_str};
-/// use yam_core::serde::de::DeYamlError;
+/// use yam_core::{from_str, YamErr};
 /// use serde::Deserialize;
 ///
 /// #[derive(Deserialize, Debug)]
@@ -72,7 +73,7 @@ use crate::serde::{de, ser};
 /// value: 42
 /// "#;
 ///
-/// let result: Result<Config, DeYamlError> = from_str(yaml_input);
+/// let result: Result<Config, YamErr> = from_str(yaml_input);
 /// match result {
 ///     Ok(config) => {
 ///         assert_eq!(config.field, "example");
@@ -236,3 +237,35 @@ where
 {
     T::deserialize(value)
 }
+
+#[derive(Debug, PartialEq)]
+/// This type represents all possible errors that can occur when serializing or deserializing YAML.
+pub struct YamErr {
+    /// The `Box` allows us to keep size of `YamErr` small.
+    err: Box<ErrorImpl>,
+}
+
+#[derive(Debug, PartialEq)]
+struct ErrorImpl {
+    error_code: ErrorCode,
+    span: Span,
+}
+
+impl From<ErrorCode> for YamErr {
+    fn from(error_code: ErrorCode) -> Self {
+        YamErr {
+            err: Box::new(ErrorImpl {
+                error_code,
+                span: Span::default(),
+            }),
+        }
+    }
+}
+
+impl Display for YamErr {
+    fn fmt(&self, f: &mut Formatter<'_>) -> core::fmt::Result {
+        write!(f, "{}", self.err.error_code)
+    }
+}
+
+impl StdError for YamErr {}

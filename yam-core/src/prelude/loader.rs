@@ -1,3 +1,4 @@
+use crate::YamErr;
 use crate::node::yaml_data::YamlData;
 use crate::prelude::{IsEmpty, Span, YamlDocAccess, YamlEntry, YamlScalar};
 use alloc::borrow::Cow;
@@ -235,11 +236,13 @@ where
     ///     Err(err) => eprintln!("Failed to parse YAML: {}", err),
     /// }
     /// ```
-    pub fn load_from<S: AsRef<str>>(input: S) -> Result<Vec<Node>, ErrorCode> {
+    pub fn load_from<S: AsRef<str>>(input: S) -> Result<Vec<Node>, YamErr> {
         let mut event_listener = YamLoader::default();
         let mut parser = YamParser::new(InMemSource::new(input.as_ref()));
-        parser.load(&mut event_listener, true)?;
-        Ok(event_listener.docs)
+        match parser.load(&mut event_listener, true) {
+            Ok(_) => Ok(event_listener.docs),
+            Err(code) => Err(YamErr::from(code)),
+        }
     }
 
     ///

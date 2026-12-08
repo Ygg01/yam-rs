@@ -7,8 +7,8 @@ use alloc::vec::Vec;
 use core::fmt::Formatter;
 use core::marker::PhantomData;
 use serde_core::de::{
-    DeserializeSeed, EnumAccess, Error, Expected, IntoDeserializer, MapAccess, SeqAccess,
-    Unexpected, VariantAccess, Visitor,
+    DeserializeSeed, EnumAccess, Error, IntoDeserializer, MapAccess, SeqAccess, Unexpected,
+    VariantAccess, Visitor,
 };
 use serde_core::{Deserialize, Deserializer, forward_to_deserialize_any};
 
@@ -331,14 +331,6 @@ where
     I: Copy + ToMut<i64> + PartialEq,
     S: Clone + ToMutStr<'yaml> + PartialEq,
 {
-    #[cold]
-    fn invalid_type<E>(&self, exp: &dyn Expected) -> E
-    where
-        E: Error,
-    {
-        Error::invalid_type(self.unexpected(), exp)
-    }
-
     #[cold]
     fn unexpected(&self) -> Unexpected<'_> {
         match self.0 {

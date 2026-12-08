@@ -1,12 +1,13 @@
 use crate::prelude::YamlScalar;
+pub(crate) use crate::{ErrorImpl, YamErr};
 use alloc::borrow::Cow;
 use alloc::boxed::Box;
 use alloc::format;
 use alloc::string::{String, ToString};
-use core::fmt::{Display, Formatter};
+use core::fmt::Display;
 use serde_core::de::{
-    DeserializeSeed, EnumAccess, Error, IntoDeserializer, MapAccess, SeqAccess, StdError,
-    VariantAccess, Visitor,
+    DeserializeSeed, EnumAccess, Error, IntoDeserializer, MapAccess, SeqAccess, VariantAccess,
+    Visitor,
 };
 use serde_core::{de, forward_to_deserialize_any};
 use yam_parser::binary::DecodeError;
@@ -295,27 +296,6 @@ where
     }
 }
 
-#[derive(Debug, PartialEq)]
-/// This type represents all possible errors that can occur when serializing or deserializing YAML.
-pub struct YamErr {
-    /// The `Box` allows us to keep size of `YamErr` small.
-    err: Box<ErrorImpl>,
-}
-
-#[derive(Debug, PartialEq)]
-struct ErrorImpl {
-    error_code: ErrorCode,
-    span: Span,
-}
-
-impl Display for YamErr {
-    fn fmt(&self, f: &mut Formatter<'_>) -> core::fmt::Result {
-        writeln!(f, "{}", self.err.error_code)
-    }
-}
-
-impl StdError for YamErr {}
-
 impl Error for YamErr {
     fn custom<T>(msg: T) -> Self
     where
@@ -528,8 +508,7 @@ where
 
 #[cfg(test)]
 mod test {
-    pub(crate) const PARSER_ERROR: &str = "Invalid Yaml";
-    pub(crate) const EXPECTED_NULL: &str = "Expected null";
+    pub(crate) const EXPECTED_NULL: &str = "Expected a null!";
     use crate::serde::de::YamErr;
     use alloc::format;
     use alloc::string::ToString;
