@@ -46,8 +46,6 @@ pub enum NodeType {
     FloatingPoint,
     /// Represents a node that contains an integer value.
     Integer,
-    /// Represents a node that acts as an alias or reference to another node.
-    Alias,
     /// Represents a node that contains a mapping (key-value pairs), similar to a dictionary or map.
     Mapping,
     /// Represents a node that contains a sequence (ordered list of elements), similar to an array or list.
@@ -211,19 +209,6 @@ pub trait YamlDocAccess<'input>: Clone {
         matches!(self.get_type(), NodeType::Integer)
     }
 
-    #[doc(hidden)]
-    /// Determines whether the current node is an alias
-    ///
-    /// # Example
-    /// ```
-    /// use yam_core::prelude::{Yaml, YamlData, YamlDocAccess};
-    /// let alias : Yaml = Yaml(YamlData::Alias(3));
-    ///
-    /// assert!(alias.is_alias());
-    ///```
-    fn is_alias(&self) -> bool {
-        matches!(self.get_type(), NodeType::Alias)
-    }
     ///
     /// Checks if the collection is non-empty.
     ///

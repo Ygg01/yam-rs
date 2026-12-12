@@ -32,7 +32,6 @@ fn test_span(#[case] input: &str) {
 
     assert_eq!(span_yaml[0].get_type(), borrowed_yaml[0].get_type());
     assert_eq!(span_yaml[0].get_tag(), borrowed_yaml[0].get_tag());
-    assert_eq!(span_yaml[0].is_alias(), borrowed_yaml[0].is_alias());
     assert_eq!(span_yaml[0].is_bad_value(), borrowed_yaml[0].is_bad_value());
     assert_eq!(span_yaml[0].is_bool(), borrowed_yaml[0].is_bool());
     assert_eq!(
