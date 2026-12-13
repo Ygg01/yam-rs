@@ -33,11 +33,19 @@ pub struct YamLoader<'input, Node>
 where
     Node: YamlDocAccess<'input>,
 {
+    alias_byte_max: usize,
     docs: Vec<Node>,
     doc_stack: Vec<(Node, usize, Option<Cow<'input, Tag>>)>,
     key_stack: Vec<Node>,
-    anchor_map: BTreeMap<usize, Node>,
+    anchor_map: BTreeMap<usize, AliasedNode<Node>>,
 }
+
+struct AliasedNode<Node> {
+    count: usize,
+    node: Node,
+}
+
+const MAX_ALIAS_SIZE: usize = 1000;
 
 impl<'i, Node> Default for YamLoader<'i, Node>
 where
@@ -45,10 +53,24 @@ where
 {
     fn default() -> Self {
         Self {
+            alias_byte_max: MAX_ALIAS_SIZE,
             docs: Vec::new(),
             doc_stack: Vec::new(),
             key_stack: Vec::new(),
             anchor_map: BTreeMap::new(),
+        }
+    }
+}
+
+impl<'i, Node> YamLoader<'i, Node>
+where
+    Node: YamlDocAccess<'i>,
+{
+    /// Constructs loader with custom alias max size.
+    pub fn configure_alias_max(max: usize) -> Self {
+        Self {
+            alias_byte_max: max,
+            ..Default::default()
         }
     }
 }
@@ -112,6 +134,52 @@ where
     SEQ: SequenceLike<Node> + IsEmpty + Clone,
     MAP: MappingLike<Node> + IsEmpty + Clone,
 {
+    pub fn insert_alias_node(&mut self, anchor_id: usize, node: &Node) {
+        // self.anchor_map.insert(anchor_id, AliasedNode::new_from(node));
+        let size = Self::recurse_size_calculation(node);
+        if size > self.alias_byte_max {
+            self.anchor_map.insert(
+                anchor_id,
+                AliasedNode {
+                    count: 0,
+                    node: Node::bad_value(),
+                },
+            );
+            return;
+        }
+
+        self.anchor_map.insert(
+            anchor_id,
+            AliasedNode {
+                count: size,
+                node: node.clone(),
+            },
+        );
+    }
+
+    fn recurse_size_calculation(node: &Node) -> usize {
+        if node.is_sequence() {
+            unsafe {
+                return node
+                    .sequence()
+                    .vec()
+                    .iter()
+                    .fold(0, |acc, x| acc + Self::recurse_size_calculation(x));
+            }
+        }
+
+        if node.is_mapping() {
+            unsafe {
+                return node.mapping().entries().iter().fold(0, |acc, x| {
+                    acc + Self::recurse_size_calculation(&x.key)
+                        + Self::recurse_size_calculation(&x.value)
+                });
+            }
+        }
+
+        node.get_size()
+    }
+
     #[must_use]
     pub fn into_documents(self) -> Vec<Node> {
         self.docs
@@ -124,7 +192,7 @@ where
         tag: Option<Cow<'input, Tag>>,
     ) {
         if anchor_id > 0 {
-            self.anchor_map.insert(anchor_id, node.clone());
+            self.insert_alias_node(anchor_id, &node);
         }
         if let Some((parent_node, _, _)) = self.doc_stack.last_mut() {
             if let Some(tag) = tag
@@ -468,7 +536,7 @@ where
             }
             Event::Alias(id) => {
                 let n = match self.anchor_map.get(&id) {
-                    Some(v) => v.clone(),
+                    Some(v) => v.node.clone(),
                     None => Node::bad_span_value(span),
                 };
                 self.insert_new_node(n.with_span(span), 0, None);
