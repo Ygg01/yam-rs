@@ -24,11 +24,14 @@ fn test_alias_limit_scalar() {
 const BILLION_LAUGHS: &str = r#"
 a: &a ["lol","lol","lol","lol","lol","lol","lol","lol","lol","lol"]
 b: &b [*a,*a,*a,*a,*a,*a,*a,*a,*a,*a]
-c: &c [*b,*b,*b,*b,*b,*b,*b,*b,*b,*b]"#;
+c: &c [*b,*b,*b,*b,*b,*b,*b,*b,*b,*b]
+d: &d [*c,*c,*c,*c,*c,*c,*c,*c,*c,*c]"#;
 
 #[test]
 fn test_billion_laughs() {
     let doc: Yaml = YamLoader::load_single(BILLION_LAUGHS).unwrap();
-    let c = &doc["c"];
-    assert!(c.is_bad_value());
+    let d = &doc["d"];
+    assert!(d.is_sequence());
+    assert!(d[0].is_bad_value());
+    assert!(d[1].is_bad_value());
 }
