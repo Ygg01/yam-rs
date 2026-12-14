@@ -1105,7 +1105,7 @@ where
 #[cfg(test)]
 mod test {
     use crate::node::SpanYam;
-    use crate::prelude::{Span, YamLoader, YamlDocAccess, YamlFormatter};
+    use crate::prelude::{Span, YamlDocAccess, YamlFormatter};
     use crate::serde::NullFormat;
     use crate::serde::ser::FlowStyle;
     use crate::to_formatted_string;
@@ -1395,7 +1395,7 @@ block of text !!!"#;
     b
 ]"#;
 
-        if let Ok(yaml) = YamLoader::<SpanYam>::load_single(input) {
+        if let Ok(yaml) = SpanYam::load_single(input) {
             let first = &yaml[0];
             let second = &yaml[1];
             assert_eq!(first.as_str().unwrap_or(""), "a");
@@ -1416,7 +1416,7 @@ a: 'aaa'
 b: !!null
 "#;
 
-        if let Ok(yaml) = YamLoader::<SpanYam>::load_single(input) {
+        if let Ok(yaml) = SpanYam::load_single(input) {
             let first = &yaml["a"];
             let second = &yaml["b"];
             assert!(first.is_string(), "First value should be a string");
@@ -1437,7 +1437,7 @@ b: !!null
 a: !!vec [2, 3]
 "#;
 
-        if let Ok(yaml) = YamLoader::<SpanYam>::load_single(input) {
+        if let Ok(yaml) = SpanYam::load_single(input) {
             let vec = &yaml["a"];
             assert!(vec.is_non_empty_collection(), "Vec should be populated");
             let first = &vec[0];

@@ -72,15 +72,16 @@ impl<'a> Yaml<'a> {
     ///   - item2
     /// "#;
     ///
-    /// match Yaml::load_from(&yaml_input) {
+    /// match Yaml::load_all(&yaml_input) {
     ///     Ok(node) => println!("Parsed Node: {node:?}"),
     ///     Err(e) => eprintln!("Error loading YAML: {e}"),
     /// }
     /// ```
     ///
     ///
-    pub fn load_from<S: AsRef<str>>(input: S) -> Result<Vec<Yaml<'a>>, YamErr> {
-        YamLoader::<Yaml<'a>>::load_from(input)
+    pub fn load_all<S: AsRef<str>>(input: S) -> Result<Vec<Yaml<'a>>, YamErr> {
+        let mut loader = YamLoader::default();
+        loader.load_all(input)
     }
 
     ///
@@ -126,7 +127,8 @@ impl<'a> Yaml<'a> {
     /// documents beyond the first will be ignored.
     ///
     pub fn load_single<S: AsRef<str>>(input: S) -> Result<Yaml<'a>, ErrorCode> {
-        YamLoader::<Yaml<'a>>::load_single(input)
+        let mut loader = YamLoader::default();
+        loader.load_single(input)
     }
 }
 
