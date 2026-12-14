@@ -101,7 +101,8 @@ impl<'a> SpanYam<'a> {
     ///
     pub fn load_all<S: AsRef<str>>(input: S) -> Result<Vec<SpanYam<'a>>, YamErr> {
         let mut loader = YamLoader::default();
-        loader.load_all(input)
+        loader.load_all(input)?;
+        Ok(loader.into_documents())
     }
 
     ///

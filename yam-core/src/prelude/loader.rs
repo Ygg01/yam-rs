@@ -5,7 +5,6 @@ use alloc::borrow::Cow;
 use alloc::collections::BTreeMap;
 use alloc::vec::Vec;
 use core::marker::PhantomData;
-use core::mem;
 use yam_parser::source::{InMemSource, Source};
 use yam_parser::{ErrorCode, Event, ScalarValue, SpanEventReceiver, Tag, YamParser};
 
@@ -34,7 +33,7 @@ pub struct YamLoader<'input, Node>
 where
     Node: YamlDocAccess<'input>,
 {
-    alias_byte_max: usize,
+    configure: YamLoaderConfig,
     docs: Vec<Node>,
     doc_stack: Vec<(Node, usize, Option<Cow<'input, Tag>>)>,
     key_stack: Vec<Node>,
@@ -43,13 +42,26 @@ where
 
 const MAX_ALIAS_SIZE: usize = 1000;
 
+#[doc(hidden)]
+pub struct YamLoaderConfig {
+    alias_byte_max: usize,
+}
+
+impl Default for YamLoaderConfig {
+    fn default() -> Self {
+        Self {
+            alias_byte_max: MAX_ALIAS_SIZE,
+        }
+    }
+}
+
 impl<'i, Node> Default for YamLoader<'i, Node>
 where
     Node: YamlDocAccess<'i>,
 {
     fn default() -> Self {
         Self {
-            alias_byte_max: MAX_ALIAS_SIZE,
+            configure: YamLoaderConfig::default(),
             docs: Vec::new(),
             doc_stack: Vec::new(),
             key_stack: Vec::new(),
@@ -64,10 +76,9 @@ where
 {
     /// Constructs loader with custom alias max size.
     pub fn configure_alias_max(max: usize) -> Self {
-        Self {
-            alias_byte_max: max,
-            ..Default::default()
-        }
+        let mut conf = Self::default();
+        conf.configure.alias_byte_max = max;
+        conf
     }
 }
 
@@ -132,7 +143,7 @@ where
 {
     pub(crate) fn insert_alias_node(&mut self, anchor_id: usize, node: &Node) {
         let size = Self::recurse_size_calculation(node);
-        if size > self.alias_byte_max {
+        if size > self.configure.alias_byte_max {
             self.anchor_map.insert(anchor_id, Node::bad_value());
             return;
         }
@@ -248,12 +259,10 @@ where
     ///     Err(err) => eprintln!("Failed to parse YAML: {}", err),
     /// }
     /// ```
-    pub fn load_all<S: AsRef<str>>(&mut self, input: S) -> Result<Vec<Node>, YamErr> {
+    pub fn load_all<S: AsRef<str>>(&mut self, input: S) -> Result<(), YamErr> {
         let mut parser = YamParser::new(InMemSource::new(input.as_ref()));
-        match parser.load(self, true) {
-            Ok(_) => Ok(mem::take(&mut self.docs)),
-            Err(code) => Err(YamErr::from(code)),
-        }
+        parser.load(self, true)?;
+        Ok(())
     }
 
     /// Loads a single YAML document from the given input string.
