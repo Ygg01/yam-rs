@@ -1,3 +1,4 @@
+use yam_core::node::SpanYam;
 use yam_core::prelude::{YamLoader, Yaml, YamlDocAccess};
 use yam_parser::YamParser;
 
@@ -7,9 +8,10 @@ const ALIAS_SCALAR_IN_MAP: &str = r#"
 #[test]
 fn test_alias_scalar() {
     let mut loader = YamLoader::configure_alias_max(20);
-    let doc: Yaml = loader.load_single(ALIAS_SCALAR_IN_MAP).unwrap();
+    let doc: SpanYam = loader.load_single(ALIAS_SCALAR_IN_MAP).unwrap();
     assert!(doc[1].is_mapping());
-    assert_eq!(doc[1]["a"], "a");
+    let a = &doc[1]["a"];
+    assert_eq!(a.as_str(), Some("a"));
 }
 
 const INVALID_EXPANSION: &str = r#"
