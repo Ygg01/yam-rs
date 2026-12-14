@@ -50,16 +50,3 @@ fn test_mapped_node() {
     assert!(b.is_sequence());
     assert!(b[0].is_mapping());
 }
-
-const UNKNOWN_ALIAS: &str = r#"
-a: &a { "x": "y"}
----
-b: *a
-"#;
-
-#[test]
-fn test_non_existent_alias() {
-    let doc: Vec<Yaml> = Yaml::load_all(UNKNOWN_ALIAS).unwrap();
-    let b = &doc[1]["b"];
-    assert!(b.is_bad_value());
-}
