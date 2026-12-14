@@ -2,6 +2,7 @@ use yam_core::node::SpanYam;
 use yam_core::prelude::{YamLoader, Yaml, YamlDocAccess};
 use yam_parser::YamParser;
 
+// TODO do span/yam side by side
 const ALIAS_SCALAR_IN_MAP: &str = r#"
 - &x a
 - *x : *x"#;
