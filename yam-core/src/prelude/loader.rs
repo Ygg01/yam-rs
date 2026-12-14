@@ -273,8 +273,8 @@ where
     ///   - item1
     ///   - item2
     /// "#;
-    ///
-    /// match YamLoader::<Yaml>::load_single(&yaml_input) {
+    /// let mut loader = YamLoader::<Yaml>::default();
+    /// match loader.load_single(&yaml_input) {
     ///     Ok(node) => println!("Parsed Node: {:?}", node),
     ///     Err(e) => eprintln!("Error loading YAML: {}", e),
     /// }
