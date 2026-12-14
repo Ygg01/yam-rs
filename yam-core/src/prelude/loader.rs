@@ -83,8 +83,6 @@ where
 }
 
 pub trait SequenceLike<T>: IsEmpty {
-    fn new_empty() -> Self;
-
     fn push_elem(&mut self, elem: T);
 
     fn vec(&self) -> &Vec<T>;
@@ -94,10 +92,6 @@ impl<T> SequenceLike<T> for Vec<T>
 where
     T: Clone,
 {
-    fn new_empty() -> Self {
-        Vec::new()
-    }
-
     fn push_elem(&mut self, elem: T) {
         self.push(elem);
     }
@@ -108,18 +102,12 @@ where
 }
 
 pub trait MappingLike<T> {
-    fn new_map() -> Self;
-
     fn push_mapping(&mut self, key: T, value: T);
 
     fn entries(&self) -> &Vec<YamlEntry<'_, T>>;
 }
 
 impl<T> MappingLike<T> for Vec<YamlEntry<'_, T>> {
-    fn new_map() -> Self {
-        Vec::new()
-    }
-
     fn push_mapping(&mut self, key: T, value: T) {
         self.push(YamlEntry {
             key,
