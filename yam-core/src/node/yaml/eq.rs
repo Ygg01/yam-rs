@@ -274,3 +274,22 @@ where
         self.as_str().eq(&Some(&other.to_string()))
     }
 }
+
+impl<'a, F, I, S> Eq for &Yaml<'a, F, I, S>
+where
+    F: Copy + ToMut<f64> + PartialEq,
+    I: Copy + ToMut<i64> + PartialEq,
+    S: Clone + ToMutStr<'a> + PartialEq,
+{
+}
+
+impl<'a, F, I, S> PartialEq<Yaml<'a, F, I, S>> for &Yaml<'a, F, I, S>
+where
+    F: Copy + ToMut<f64> + PartialEq,
+    I: Copy + ToMut<i64> + PartialEq,
+    S: Clone + ToMutStr<'a> + PartialEq,
+{
+    fn eq(&self, other: &Yaml<'a, F, I, S>) -> bool {
+        self.0 == other.0
+    }
+}
