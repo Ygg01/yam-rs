@@ -1,169 +1,33 @@
 use crate::node::{SpanYam, YamlData, YamlScalar};
-use crate::prelude::YamlEntry;
-use alloc::borrow::Cow;
+use crate::prelude::{YamlDocAccess, YamlEntry};
+use alloc::string::String;
 use alloc::vec::Vec;
 use yam_parser::Span;
 
-impl<'a> From<&'a str> for SpanYam<'a> {
-    fn from(value: &'a str) -> Self {
-        SpanYam {
-            yaml: YamlData::Scalar(YamlScalar::String(Cow::Borrowed(value))),
-            span: Span::default(),
-        }
-    }
-}
-
-impl From<bool> for SpanYam<'_> {
-    fn from(value: bool) -> Self {
-        SpanYam {
-            yaml: YamlData::Scalar(YamlScalar::Bool(value)),
-            span: Span::default(),
-        }
-    }
-}
-
-impl From<f64> for SpanYam<'_> {
-    fn from(value: f64) -> Self {
-        SpanYam {
-            yaml: YamlData::Scalar(YamlScalar::FloatingPoint(value)),
-            span: Span::default(),
-        }
-    }
-}
-
-#[allow(clippy::cast_lossless)]
-impl From<f32> for SpanYam<'_> {
-    fn from(value: f32) -> Self {
-        SpanYam {
-            yaml: YamlData::Scalar(YamlScalar::FloatingPoint(value as f64)),
-            span: Span::default(),
-        }
-    }
-}
-
-#[allow(clippy::cast_lossless)]
-impl From<i8> for SpanYam<'_> {
-    fn from(value: i8) -> Self {
-        SpanYam {
-            yaml: YamlData::Scalar(YamlScalar::Integer(value as i64)),
-            span: Span::default(),
-        }
-    }
-}
-
-#[allow(clippy::cast_lossless)]
-impl From<i16> for SpanYam<'_> {
-    fn from(value: i16) -> Self {
-        SpanYam {
-            yaml: YamlData::Scalar(YamlScalar::Integer(value as i64)),
-            span: Span::default(),
-        }
-    }
-}
-
-#[allow(clippy::cast_lossless)]
-impl From<i32> for SpanYam<'_> {
-    fn from(value: i32) -> Self {
-        SpanYam {
-            yaml: YamlData::Scalar(YamlScalar::Integer(value as i64)),
-            span: Span::default(),
-        }
-    }
-}
-
-impl From<i64> for SpanYam<'_> {
-    fn from(value: i64) -> Self {
-        SpanYam {
-            yaml: YamlData::Scalar(YamlScalar::Integer(value)),
-            span: Span::default(),
-        }
-    }
-}
-
-impl From<Vec<bool>> for SpanYam<'_> {
-    fn from(value: Vec<bool>) -> Self {
-        let sequence = value.into_iter().map(SpanYam::from).collect();
+crate::simple_from_conv!(char => SpanYam, from_char);
+crate::simple_from_conv!(String  => SpanYam, from_string);
+crate::simple_from_conv!(&str  => SpanYam, from_string);
+crate::simple_from_conv!(bool  => SpanYam, from_bool);
+crate::simple_from_conv!(f64  => SpanYam, from_float);
+crate::simple_from_conv!(f32  => SpanYam, from_float);
+crate::simple_from_conv!(i8  => SpanYam, from_integer);
+crate::simple_from_conv!(i16  => SpanYam, from_integer);
+crate::simple_from_conv!(i32  => SpanYam, from_integer);
+crate::simple_from_conv!(i64  => SpanYam, from_integer);
+crate::simple_from_conv!(u32  => SpanYam, from_integer);
+crate::simple_from_conv!(u16  => SpanYam, from_integer);
+crate::simple_from_conv!(u8  => SpanYam, from_integer);
+impl<'a, T> From<Vec<T>> for SpanYam<'a>
+where
+    T: Into<SpanYam<'a>>,
+{
+    fn from(value: Vec<T>) -> Self {
+        let sequence = value.into_iter().map(T::into).collect::<Vec<SpanYam<'a>>>();
+        let last = sequence.last().map(|x| x.span).unwrap_or_default();
+        let first = sequence.first().map(|x| x.span).unwrap_or(last);
         SpanYam {
             yaml: YamlData::Sequence(sequence),
-            span: Span::default(),
-        }
-    }
-}
-
-impl<'a> From<Vec<SpanYam<'a>>> for SpanYam<'a> {
-    fn from(value: Vec<SpanYam<'a>>) -> Self {
-        SpanYam {
-            yaml: YamlData::Sequence(value),
-            span: Span::default(),
-        }
-    }
-}
-
-impl From<Vec<f64>> for SpanYam<'_> {
-    fn from(value: Vec<f64>) -> Self {
-        let sequence = value.into_iter().map(SpanYam::from).collect();
-        SpanYam {
-            yaml: YamlData::Sequence(sequence),
-            span: Span::default(),
-        }
-    }
-}
-
-impl From<Vec<f32>> for SpanYam<'_> {
-    fn from(value: Vec<f32>) -> Self {
-        let sequence = value.into_iter().map(SpanYam::from).collect();
-        SpanYam {
-            yaml: YamlData::Sequence(sequence),
-            span: Span::default(),
-        }
-    }
-}
-
-impl From<Vec<i64>> for SpanYam<'_> {
-    fn from(value: Vec<i64>) -> Self {
-        let sequence = value.into_iter().map(SpanYam::from).collect();
-        SpanYam {
-            yaml: YamlData::Sequence(sequence),
-            span: Span::default(),
-        }
-    }
-}
-
-impl From<Vec<i32>> for SpanYam<'_> {
-    fn from(value: Vec<i32>) -> Self {
-        let sequence = value.into_iter().map(SpanYam::from).collect();
-        SpanYam {
-            yaml: YamlData::Sequence(sequence),
-            span: Span::default(),
-        }
-    }
-}
-
-impl From<Vec<i16>> for SpanYam<'_> {
-    fn from(value: Vec<i16>) -> Self {
-        let sequence = value.into_iter().map(SpanYam::from).collect();
-        SpanYam {
-            yaml: YamlData::Sequence(sequence),
-            span: Span::default(),
-        }
-    }
-}
-impl From<Vec<i8>> for SpanYam<'_> {
-    fn from(value: Vec<i8>) -> Self {
-        let sequence = value.into_iter().map(SpanYam::from).collect();
-        SpanYam {
-            yaml: YamlData::Sequence(sequence),
-            span: Span::default(),
-        }
-    }
-}
-
-impl<'a> From<Vec<&'a str>> for SpanYam<'a> {
-    fn from(value: Vec<&'a str>) -> Self {
-        let sequence = value.into_iter().map(SpanYam::from).collect();
-        SpanYam {
-            yaml: YamlData::Sequence(sequence),
-            span: Span::default(),
+            span: Span::new(first.start, last.end),
         }
     }
 }
@@ -177,9 +41,29 @@ where
         let sequence = value
             .into_iter()
             .map(|(key, value)| YamlEntry::new(key.into(), value.into()))
-            .collect();
+            .collect::<Vec<YamlEntry<'a, SpanYam<'a>>>>();
+        let last = sequence.last().map(|x| x.key.span).unwrap_or_default();
+        let first = sequence.first().map(|x| x.value.span).unwrap_or(last);
         SpanYam {
             yaml: YamlData::Mapping(sequence),
+            span: Span::new(first.start, last.end),
+        }
+    }
+}
+
+impl<'a, FP> From<YamlData<'a, Self, FP>> for SpanYam<'a, FP> {
+    fn from(value: YamlData<'a, Self, FP>) -> Self {
+        SpanYam {
+            yaml: value,
+            span: Span::default(),
+        }
+    }
+}
+
+impl<'a, FP> From<YamlScalar<'a, FP>> for SpanYam<'a, FP> {
+    fn from(value: YamlScalar<'a, FP>) -> Self {
+        SpanYam {
+            yaml: YamlData::Scalar(value),
             span: Span::default(),
         }
     }

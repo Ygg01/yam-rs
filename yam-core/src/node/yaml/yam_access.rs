@@ -245,18 +245,6 @@ where
     }
 }
 
-impl<'a, FP> From<YamlData<'a, Self, FP>> for Yaml<'a, FP> {
-    fn from(value: YamlData<'a, Self, FP>) -> Self {
-        Yaml(value)
-    }
-}
-
-impl<'a, FP> From<YamlScalar<'a, FP>> for Yaml<'a, FP> {
-    fn from(value: YamlScalar<'a, FP>) -> Self {
-        Yaml(YamlData::Scalar(value))
-    }
-}
-
 impl<'a, FP, INT, STR> Index<usize> for Yaml<'a, FP, INT, STR>
 where
     FP: Copy + ToMut<f64> + PartialEq,
@@ -350,5 +338,3 @@ where
         }
     }
 }
-
-// Equality comparators

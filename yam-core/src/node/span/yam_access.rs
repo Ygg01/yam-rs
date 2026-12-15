@@ -284,24 +284,6 @@ where
     }
 }
 
-impl<'a, FP, INT, STR> From<YamlData<'a, Self, FP, INT, STR>> for SpanYam<'a, FP, INT, STR> {
-    fn from(value: YamlData<'a, Self, FP, INT, STR>) -> Self {
-        SpanYam {
-            yaml: value,
-            span: Span::default(),
-        }
-    }
-}
-
-impl<'a, FP, INT, STR> From<YamlScalar<'a, FP, INT, STR>> for SpanYam<'a, FP, INT, STR> {
-    fn from(value: YamlScalar<'a, FP, INT, STR>) -> Self {
-        SpanYam {
-            yaml: YamlData::Scalar(value),
-            span: Span::default(),
-        }
-    }
-}
-
 impl<'a, FP, INT, STR> Index<usize> for SpanYam<'a, FP, INT, STR>
 where
     FP: Copy + ToMut<f64> + PartialEq,
