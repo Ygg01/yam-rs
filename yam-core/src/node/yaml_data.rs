@@ -34,8 +34,6 @@ pub enum YamlData<
     Mapping(MAP),
     /// Node tagged with a [`Tag`] value.
     Tagged(Cow<'input, Tag>, Box<NODE>),
-    /// Alias to another node in the document.
-    Alias(usize),
 }
 
 impl<NODE, FP, STR, INT> PartialEq for YamlData<'_, NODE, FP, INT, STR>
@@ -52,7 +50,6 @@ where
             (YamlData::Sequence(s1), YamlData::Sequence(s2)) => s1 == s2,
             (YamlData::Mapping(s1), YamlData::Mapping(s2)) => s1 == s2,
             (YamlData::Tagged(t1, b1), YamlData::Tagged(t2, b2)) => t1 == t2 && b1 == b2,
-            (YamlData::Alias(a1), YamlData::Alias(a2)) => a1 == a2,
             (_, _) => false,
         }
     }
@@ -79,7 +76,6 @@ where
             YamlData::Scalar(YamlScalar::Integer(_)) => NodeType::Integer,
             YamlData::Scalar(YamlScalar::FloatingPoint(_)) => NodeType::FloatingPoint,
             YamlData::Scalar(YamlScalar::String(_)) => NodeType::Text,
-            YamlData::Alias(_) => NodeType::Alias,
             YamlData::Scalar(YamlScalar::Null(_)) => NodeType::Null,
             _ => NodeType::Bad,
         }
@@ -119,7 +115,6 @@ where
 {
     fn clone(&self) -> Self {
         match self {
-            YamlData::Alias(a) => YamlData::Alias(*a),
             YamlData::BadValue => YamlData::BadValue,
             YamlData::Scalar(s) => YamlData::Scalar(s.clone()),
             YamlData::Sequence(s) => YamlData::Sequence(s.clone()),

@@ -92,15 +92,17 @@ impl<'a> SpanYam<'a> {
     ///   - item2
     /// "#;
     ///
-    /// match SpanYam::load_from(&yaml_input) {
+    /// match SpanYam::load_all(&yaml_input) {
     ///     Ok(node) => println!("Parsed Node: {node:?}"),
     ///     Err(e) => eprintln!("Error loading YAML: {e}"),
     /// }
     /// ```
     ///
     ///
-    pub fn load_from<S: AsRef<str>>(input: S) -> Result<Vec<SpanYam<'a>>, YamErr> {
-        YamLoader::<SpanYam<'a>>::load_from(input)
+    pub fn load_all<S: AsRef<str>>(input: S) -> Result<Vec<SpanYam<'a>>, YamErr> {
+        let mut loader = YamLoader::default();
+        loader.load_all(input)?;
+        Ok(loader.into_documents())
     }
 
     ///
@@ -146,7 +148,8 @@ impl<'a> SpanYam<'a> {
     /// documents beyond the first will be ignored.
     ///
     pub fn load_single<S: AsRef<str>>(input: S) -> Result<SpanYam<'a>, ErrorCode> {
-        YamLoader::<SpanYam<'a>>::load_single(input)
+        let mut loader = YamLoader::default();
+        loader.load_single(input)
     }
 }
 
@@ -307,6 +310,18 @@ where
 
     fn get_type(&self) -> NodeType {
         self.yaml.get_type()
+    }
+
+    fn get_size(&self) -> usize {
+        match self.yaml {
+            YamlData::Scalar(YamlScalar::Integer(_)) => 8,
+            YamlData::Scalar(YamlScalar::FloatingPoint(_)) => 8,
+            YamlData::Scalar(YamlScalar::Bool(_)) => 1,
+            YamlData::Scalar(YamlScalar::String(ref a)) => a.as_str().len(),
+            YamlData::Scalar(YamlScalar::Null(_)) | YamlData::BadValue => 1,
+            YamlData::Tagged(_, ref x) => x.get_size(),
+            _ => 0,
+        }
     }
 
     fn into_string(self) -> Option<String> {

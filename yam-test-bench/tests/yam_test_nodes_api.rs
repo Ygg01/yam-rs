@@ -4,7 +4,7 @@ use std::borrow::Cow;
 use std::collections::HashMap;
 use std::ops::{Index, IndexMut};
 use yam_core::node::{SpanYam, Yaml, YamlScalar};
-use yam_core::prelude::{YamLoader, YamlDocAccess};
+use yam_core::prelude::YamlDocAccess;
 use yam_core::to_yaml;
 use yam_parser::Tag;
 
@@ -27,12 +27,11 @@ const ALIAS_SEQ: &str = "[&a 3.0, *a]";
 #[case::span_nested_seq(NESTED_SEQ)]
 #[case::span_alias_seq(ALIAS_SEQ)]
 fn test_span(#[case] input: &str) {
-    let mut span_yaml = YamLoader::<SpanYam>::load_single(input).unwrap();
-    let mut borrowed_yaml = YamLoader::<Yaml>::load_single(input).unwrap();
+    let mut span_yaml = SpanYam::load_single(input).unwrap();
+    let mut borrowed_yaml = Yaml::load_single(input).unwrap();
 
     assert_eq!(span_yaml[0].get_type(), borrowed_yaml[0].get_type());
     assert_eq!(span_yaml[0].get_tag(), borrowed_yaml[0].get_tag());
-    assert_eq!(span_yaml[0].is_alias(), borrowed_yaml[0].is_alias());
     assert_eq!(span_yaml[0].is_bad_value(), borrowed_yaml[0].is_bad_value());
     assert_eq!(span_yaml[0].is_bool(), borrowed_yaml[0].is_bool());
     assert_eq!(
@@ -397,8 +396,8 @@ fn test_into_tagged() {
 #[test]
 fn test_loader() {
     let input = "a: b";
-    let yaml = Yaml::load_from(input).expect("Parsing success");
-    let yaml_span = SpanYam::load_from(input).expect("Parsing success");
+    let yaml = Yaml::load_all(input).expect("Parsing success");
+    let yaml_span = SpanYam::load_all(input).expect("Parsing success");
 
     assert_eq!(&yaml[0]["a"], &"b");
     assert_eq!(yaml_span[0]["a"].as_str().unwrap_or(""), "b");

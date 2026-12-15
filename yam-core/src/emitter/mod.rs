@@ -482,8 +482,6 @@ where
                 }
                 self.emit_node(node.as_ref())
             }
-            // XXX(chenyh) Alias
-            YamlData::Alias(_) => Ok(()),
         }
     }
 

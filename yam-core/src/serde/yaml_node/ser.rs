@@ -46,7 +46,6 @@ where
                 map_serializer.end()
             }
             YamlData::Tagged(_, node) => node.serialize(serializer),
-            YamlData::Alias(_) => todo!("Implement alias"),
         }
     }
 }

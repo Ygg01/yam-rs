@@ -344,7 +344,6 @@ where
 
             YamlData::BadValue => Unexpected::Unit,
             YamlData::Tagged(_, ref node) => node.unexpected(),
-            YamlData::Alias(_) => todo!("Implement alias resolution"),
         }
     }
 }
@@ -441,7 +440,6 @@ where
             YamlData::Sequence(seq) => visit_sequence(seq, visitor),
             YamlData::Mapping(entries) => visit_entries(entries, visitor),
             YamlData::Tagged(_, node) => node.deserialize_any(visitor),
-            YamlData::Alias(_) => todo!("To implement"),
         }
     }
 

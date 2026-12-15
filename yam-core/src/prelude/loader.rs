@@ -26,17 +26,33 @@ use yam_parser::{ErrorCode, Event, ScalarValue, SpanEventReceiver, Tag, YamParse
 /// use yam_core::prelude::{Yaml, YamLoader, YamlDocAccess};
 ///
 /// let yaml_str = "{a : b, c: d}";
-/// let doc = YamLoader::<Yaml>::load_from(yaml_str);
+/// let doc = Yaml::load_all(yaml_str);
 ///
 /// ```
 pub struct YamLoader<'input, Node>
 where
     Node: YamlDocAccess<'input>,
 {
+    configure: YamLoaderConfig,
     docs: Vec<Node>,
     doc_stack: Vec<(Node, usize, Option<Cow<'input, Tag>>)>,
     key_stack: Vec<Node>,
     anchor_map: BTreeMap<usize, Node>,
+}
+
+const MAX_ALIAS_SIZE: usize = 1000;
+
+#[doc(hidden)]
+pub struct YamLoaderConfig {
+    alias_byte_max: usize,
+}
+
+impl Default for YamLoaderConfig {
+    fn default() -> Self {
+        Self {
+            alias_byte_max: MAX_ALIAS_SIZE,
+        }
+    }
 }
 
 impl<'i, Node> Default for YamLoader<'i, Node>
@@ -45,6 +61,7 @@ where
 {
     fn default() -> Self {
         Self {
+            configure: YamLoaderConfig::default(),
             docs: Vec::new(),
             doc_stack: Vec::new(),
             key_stack: Vec::new(),
@@ -53,9 +70,19 @@ where
     }
 }
 
-pub trait SequenceLike<T>: IsEmpty {
-    fn new_empty() -> Self;
+impl<'i, Node> YamLoader<'i, Node>
+where
+    Node: YamlDocAccess<'i>,
+{
+    /// Constructs loader with custom alias max size.
+    pub fn configure_alias_max(max: usize) -> Self {
+        let mut conf = Self::default();
+        conf.configure.alias_byte_max = max;
+        conf
+    }
+}
 
+pub trait SequenceLike<T>: IsEmpty {
     fn push_elem(&mut self, elem: T);
 
     fn vec(&self) -> &Vec<T>;
@@ -65,10 +92,6 @@ impl<T> SequenceLike<T> for Vec<T>
 where
     T: Clone,
 {
-    fn new_empty() -> Self {
-        Vec::new()
-    }
-
     fn push_elem(&mut self, elem: T) {
         self.push(elem);
     }
@@ -79,18 +102,12 @@ where
 }
 
 pub trait MappingLike<T> {
-    fn new_map() -> Self;
-
     fn push_mapping(&mut self, key: T, value: T);
 
     fn entries(&self) -> &Vec<YamlEntry<'_, T>>;
 }
 
 impl<T> MappingLike<T> for Vec<YamlEntry<'_, T>> {
-    fn new_map() -> Self {
-        Vec::new()
-    }
-
     fn push_mapping(&mut self, key: T, value: T) {
         self.push(YamlEntry {
             key,
@@ -112,6 +129,39 @@ where
     SEQ: SequenceLike<Node> + IsEmpty + Clone,
     MAP: MappingLike<Node> + IsEmpty + Clone,
 {
+    pub(crate) fn insert_alias_node(&mut self, anchor_id: usize, node: &Node) {
+        let size = Self::recurse_size_calculation(node);
+        if size > self.configure.alias_byte_max {
+            self.anchor_map.insert(anchor_id, Node::bad_value());
+            return;
+        }
+
+        self.anchor_map.insert(anchor_id, node.clone());
+    }
+
+    fn recurse_size_calculation(node: &Node) -> usize {
+        if node.is_sequence() {
+            unsafe {
+                return node
+                    .sequence()
+                    .vec()
+                    .iter()
+                    .fold(0, |acc, x| acc + Self::recurse_size_calculation(x));
+            }
+        }
+
+        if node.is_mapping() {
+            unsafe {
+                return node.mapping().entries().iter().fold(0, |acc, x| {
+                    acc + Self::recurse_size_calculation(&x.key)
+                        + Self::recurse_size_calculation(&x.value)
+                });
+            }
+        }
+
+        node.get_size()
+    }
+
     #[must_use]
     pub fn into_documents(self) -> Vec<Node> {
         self.docs
@@ -124,7 +174,7 @@ where
         tag: Option<Cow<'input, Tag>>,
     ) {
         if anchor_id > 0 {
-            self.anchor_map.insert(anchor_id, node.clone());
+            self.insert_alias_node(anchor_id, &node);
         }
         if let Some((parent_node, _, _)) = self.doc_stack.last_mut() {
             if let Some(tag) = tag
@@ -159,45 +209,6 @@ where
     }
 
     ///
-    /// Loads a sequence of YAML documents from a parser instance and returns them as a vector of `Node`s.
-    ///
-    /// # Type Parameters
-    /// - `I`: A type that implements the `Source` trait, representing the source input for the parser.
-    ///
-    /// # Returns: A mutable reference to a `Parser` instance that processes the YAML input.
-    /// - `Ok(Vec<Node>)`: A vector of `Node` objects representing the parsed YAML documents.
-    /// - `Err(YamlError)`: An error if the parsing process fails.
-    ///
-    /// # Errors
-    /// This function will return a `YamlError` if the parser encounters issues while parsing and processing input.
-    ///
-    /// # Example
-    /// ```rust
-    /// use yam_core::prelude::{Yaml, YamLoader};
-    /// use yam_parser::YamParser;
-    ///
-    /// let mut parser = YamParser::new_from_str("a: b");
-    ///
-    /// match YamLoader::<Yaml>::load_from_parser(&mut parser) {
-    ///     Ok(documents) => {
-    ///         for node in documents {
-    ///             println!("{:?}", node);
-    ///         }
-    ///     }
-    ///     Err(e) => {
-    ///         eprintln!("Failed to parse YAML: {}", e);
-    ///     }
-    /// }
-    /// ```
-    pub fn load_from_parser<I: Source>(
-        parser: &mut YamParser<'input, I>,
-    ) -> Result<Vec<Node>, ErrorCode> {
-        let mut loader = YamLoader::default();
-        parser.load(&mut loader, true)?;
-        Ok(loader.into_documents())
-    }
-
-    ///
     /// Parses the given YAML input string and loads it into a `Vec<Node>`.
     ///
     /// # Type Parameters
@@ -226,7 +237,7 @@ where
     ///   age: 25
     /// "#;
     ///
-    /// let result = Yaml::load_from(&yaml_input);
+    /// let result = Yaml::load_all(&yaml_input);
     /// match result {
     ///     Ok(nodes) => {
     ///         for node in nodes {
@@ -236,31 +247,17 @@ where
     ///     Err(err) => eprintln!("Failed to parse YAML: {}", err),
     /// }
     /// ```
-    pub fn load_from<S: AsRef<str>>(input: S) -> Result<Vec<Node>, YamErr> {
-        let mut event_listener = YamLoader::default();
+    pub fn load_all<S: AsRef<str>>(&mut self, input: S) -> Result<(), YamErr> {
         let mut parser = YamParser::new(InMemSource::new(input.as_ref()));
-        match parser.load(&mut event_listener, true) {
-            Ok(_) => Ok(event_listener.docs),
-            Err(code) => Err(YamErr::from(code)),
-        }
+        parser.load(self, true)?;
+        Ok(())
     }
 
-    ///
     /// Loads a single YAML document from the given input string.
     ///
-    /// # Type Parameters
-    /// - `S`: A type that can be converted into a string slice (`&str`)
-    ///   using the `AsRef<str>` trait, typically `String` or `&str`.
-    ///
-    /// # Parameters
-    /// - `input`: The YAML input as a string-like object. This is the source from
-    ///   which the function attempts to parse a single YAML document.
-    ///
-    /// # Returns
-    /// - `Ok(Node)`: On success, returns the first YAML document (`Node`) parsed from the input string.
-    /// - `Err(YamlError)`: Returns an error if:
-    ///   - The input is invalid or cannot be parsed due to syntax or structural issues.
-    ///   - No YAML document is found within the input (`YamlError::NoDocument`).
+    /// Takes `input` string and parses it with the default [`InMemSource`] scanner, then constructs
+    /// a default `YamLoader` instance and does parsing with it.
+    /// Returns the node if parsing was successful and emits an error otherwise.
     ///
     /// # Errors
     /// - `YamlError::NoDocument`: Returned if no valid YAML documents are found in the input.
@@ -276,8 +273,8 @@ where
     ///   - item1
     ///   - item2
     /// "#;
-    ///
-    /// match YamLoader::<Yaml>::load_single(&yaml_input) {
+    /// let mut loader = YamLoader::<Yaml>::default();
+    /// match loader.load_single(&yaml_input) {
     ///     Ok(node) => println!("Parsed Node: {:?}", node),
     ///     Err(e) => eprintln!("Error loading YAML: {}", e),
     /// }
@@ -287,15 +284,9 @@ where
     /// This function expects only a single YAML document in the input. Any additional
     /// documents beyond the first will be ignored.
     ///
-    pub fn load_single<S: AsRef<str>>(input: S) -> Result<Node, ErrorCode> {
-        let mut event_listener = YamLoader::default();
+    pub fn load_single<S: AsRef<str>>(&mut self, input: S) -> Result<Node, ErrorCode> {
         let mut parser = YamParser::new(InMemSource::new(input.as_ref()));
-        parser.load(&mut event_listener, false)?;
-        event_listener
-            .docs
-            .first()
-            .cloned()
-            .ok_or(ErrorCode::NoDocument)
+        self.load_single_from_parser(&mut parser)
     }
 
     ///
@@ -327,7 +318,8 @@ where
     ///   - item2
     /// "#;
     /// let mut parser = YamParser::new_from_str(&yaml_input);
-    /// match YamLoader::<Yaml>::load_single_from_parser(&mut parser) {
+    /// let mut loader = YamLoader::<Yaml>::default();
+    /// match loader.load_single_from_parser(&mut parser) {
     ///     Ok(node) => println!("Parsed Node: {:?}", node),
     ///     Err(e) => eprintln!("Error loading YAML: {}", e),
     /// }
@@ -337,67 +329,11 @@ where
     /// documents beyond the first will be ignored.
     ///
     pub fn load_single_from_parser<I: Source>(
+        &mut self,
         parser: &mut YamParser<'input, I>,
     ) -> Result<Node, ErrorCode> {
-        let mut event_listener = YamLoader::default();
-        parser.load(&mut event_listener, false)?;
-        event_listener
-            .docs
-            .first()
-            .cloned()
-            .ok_or(ErrorCode::NoDocument)
-    }
-
-    ///
-    /// Loads a single YAML document from the given input source.
-    ///
-    /// This function takes an input source that implements the `Source` trait
-    /// and attempts to parse it into a single YAML document. If parsing succeeds,
-    /// it returns a `Node` representing the document. If no document is found or
-    /// the parsing fails, an appropriate error is returned.
-    ///
-    /// # Type Parameters
-    /// - `I`: A type that implements the `Source` trait, representing the input source.
-    ///
-    /// # Arguments
-    /// - `input`: An input source that provides the YAML content to be loaded.
-    ///
-    /// # Returns
-    /// - `Ok(Node)`: The first parsed YAML document as a `Node`.
-    /// - `Err(YamlError)`: An error if no document is found or parsing fails. Possible errors include:
-    ///   - `YamlError::NoDocument`: No valid YAML document was found in the input.
-    ///   - Other `YamlError` variants describing parsing issues.
-    ///
-    /// # Errors
-    /// This function will return an error in any of the following cases:
-    /// - The input source does not contain a valid YAML document.
-    /// - Parsing fails due to syntactical issues in the YAML content.
-    ///
-    /// # Example
-    /// ```rust
-    /// use yam_core::prelude::{YamLoader, Yaml};
-    /// use yam_parser::source::InMemSource;
-    ///
-    /// let input = InMemSource::new("---\nkey: value\n");
-    /// match YamLoader::<Yaml>::load_single_source(input) {
-    ///     Ok(node) => println!("Successfully loaded: {:?}", node),
-    ///     Err(e) => eprintln!("Failed to load YAML: {:?}", e),
-    /// }
-    /// ```
-    ///
-    /// # Note
-    /// The function only extracts the first document if the input source contains multiple YAML documents.
-    /// If you need to handle multiple documents, consider using appropriate methods.
-    ///
-    pub fn load_single_source<I: Source>(input: I) -> Result<Node, ErrorCode> {
-        let mut event_listener = YamLoader::default();
-        let mut parser = YamParser::new(input);
-        parser.load(&mut event_listener, false)?;
-        event_listener
-            .docs
-            .first()
-            .cloned()
-            .ok_or(ErrorCode::NoDocument)
+        parser.load(self, false)?;
+        self.docs.first().cloned().ok_or(ErrorCode::NoDocument)
     }
 }
 
@@ -468,7 +404,7 @@ where
             }
             Event::Alias(id) => {
                 let n = match self.anchor_map.get(&id) {
-                    Some(v) => v.clone(),
+                    Some(node) => node.clone(),
                     None => Node::bad_span_value(span),
                 };
                 self.insert_new_node(n.with_span(span), 0, None);

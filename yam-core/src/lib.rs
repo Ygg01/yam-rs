@@ -29,14 +29,11 @@ extern crate core;
 use alloc::boxed::Box;
 use alloc::string::String;
 use core::fmt::{Display, Error, Formatter};
-#[doc(hidden)]
-pub use lazy_expander::{Expanable, LazyExpander, LazyExpanderMap, LazyExpanderVec};
 use serde_core::de::StdError;
 use serde_core::{Deserialize, Serialize};
 use yam_parser::{ErrorCode, Span};
 
 pub mod emitter;
-mod lazy_expander;
 pub mod node;
 pub mod prelude;
 

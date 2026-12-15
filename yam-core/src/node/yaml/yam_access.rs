@@ -157,6 +157,18 @@ where
         self.0.get_type()
     }
 
+    fn get_size(&self) -> usize {
+        match self.0 {
+            YamlData::Scalar(YamlScalar::Integer(_)) => 8,
+            YamlData::Scalar(YamlScalar::FloatingPoint(_)) => 8,
+            YamlData::Scalar(YamlScalar::Bool(_)) => 1,
+            YamlData::Scalar(YamlScalar::String(ref a)) => a.as_str().len(),
+            YamlData::Scalar(YamlScalar::Null(_)) | YamlData::BadValue => 1,
+            YamlData::Tagged(_, ref x) => x.get_size(),
+            _ => 0,
+        }
+    }
+
     fn into_string(self) -> Option<String> {
         match self.0 {
             YamlData::Scalar(YamlScalar::String(mut s)) => Some(s.as_mut_str().to_string()),

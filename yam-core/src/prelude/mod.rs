@@ -46,8 +46,6 @@ pub enum NodeType {
     FloatingPoint,
     /// Represents a node that contains an integer value.
     Integer,
-    /// Represents a node that acts as an alias or reference to another node.
-    Alias,
     /// Represents a node that contains a mapping (key-value pairs), similar to a dictionary or map.
     Mapping,
     /// Represents a node that contains a sequence (ordered list of elements), similar to an array or list.
@@ -115,6 +113,7 @@ pub enum YamlAccessError {
 ///  - [`as_str_mut(&mut self) -> Option<&mut str>`](YamlDocAccess::as_str_mut): Mutable access to the string value.
 ///  - [`get_tag(&self) -> Option<Tag>`](YamlDocAccess::get_tag): Retrieves the YAML tag associated with the node if applicable.
 ///  - [`get_type(&self) -> NodeType`](YamlDocAccess::get_type): Returns a simplified [`NodeType`] of the given node.
+///  - [`get_size(&self) -> usize`](YamlDocAccess::get_size): Returns a size of node.
 ///
 ///  ## Conversion Methods
 ///  These methods consume the node and attempt to convert it into specific types:
@@ -211,19 +210,6 @@ pub trait YamlDocAccess<'input>: Clone {
         matches!(self.get_type(), NodeType::Integer)
     }
 
-    #[doc(hidden)]
-    /// Determines whether the current node is an alias
-    ///
-    /// # Example
-    /// ```
-    /// use yam_core::prelude::{Yaml, YamlData, YamlDocAccess};
-    /// let alias : Yaml = Yaml(YamlData::Alias(3));
-    ///
-    /// assert!(alias.is_alias());
-    ///```
-    fn is_alias(&self) -> bool {
-        matches!(self.get_type(), NodeType::Alias)
-    }
     ///
     /// Checks if the collection is non-empty.
     ///
@@ -433,6 +419,11 @@ pub trait YamlDocAccess<'input>: Clone {
     /// assert_eq!(node_type, NodeType::Integer);
     /// ```
     fn get_type(&self) -> NodeType;
+
+    /// Retrieves the size of the current node.
+    ///
+    /// This method returns the size of node.
+    fn get_size(&self) -> usize;
 
     /// Converts the value of the type implementing this method into an `Option<bool>`.
     ///
