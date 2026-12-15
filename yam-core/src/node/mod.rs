@@ -11,6 +11,14 @@ pub(crate) mod yaml;
 pub(crate) mod yaml_data;
 
 #[macro_export]
+/// Macro for fast implementation [`From`] generation
+/// Ensures all types have easy to access conversion.
+///
+/// # Params:
+/// - `$from` - Type used to convert from.
+/// - `$to` - Ident of type to which it `From<$from> for` applies.
+/// - `method` - Ident (name) of a method from `YamDocAccess` that provides access to underlying type
+///   otherwise it doesn't use any conversion.
 macro_rules! simple_from_conv {
     ($from: ty => $to: ident, $method: ident) => {
         impl<'a> From<$from> for $to<'a> {
@@ -20,4 +28,73 @@ macro_rules! simple_from_conv {
             }
         }
     };
+}
+#[macro_export]
+/// Macro for fast implementation [`PartialEq`] generation
+/// Ensures all types have easy to access conversion.
+///
+/// # Params:
+/// - `$to` - Ident of type for which the [`PartialEq`] is implemented.
+/// - `$as_method` - Ident (name) of a method from [`YamDocAccess`] that provides access to underlying type
+///   otherwise it doesn't use any conversion.
+/// - `$num` - Type to which the `$ty` is being expanded for comparison.
+/// - `$ty`- Type(s) which are being compared to `$to`.
+macro_rules! partialeq_numeric {
+    (for $to:ident $($as_method:ident $num:ty [$($ty:ty)*])*) => {
+        $($(
+            impl<'d, F, I, S>  PartialEq<$ty> for $to<'d, F, I, S>
+            where
+                F: Copy + ToMut<f64> + PartialEq,
+                I: Copy + ToMut<i64> + PartialEq,
+                S: Clone + ToMutStr<'d> + PartialEq,
+            {
+                fn eq(&self, other: &$ty) -> bool {
+                    self.$as_method() == Some(*other as $num)
+                }
+            }
+
+            impl<'d, F, I, S>  PartialEq<$to<'d, F, I, S> > for $ty
+            where
+                F: Copy + ToMut<f64> + PartialEq,
+                I: Copy + ToMut<i64> + PartialEq,
+                S: Clone + ToMutStr<'d> + PartialEq,
+            {
+                fn eq(&self, other: &$to<'d, F, I, S>) -> bool {
+                    other.$as_method() == Some(*self as $num)
+                }
+            }
+
+            impl<'d, F, I, S>  PartialEq<&$ty > for $to<'d, F, I, S>
+            where
+                F: Copy + ToMut<f64> + PartialEq,
+                I: Copy + ToMut<i64> + PartialEq,
+                S: Clone + ToMutStr<'d> + PartialEq,
+            {
+                fn eq(&self, other: &&$ty) -> bool {
+                    self.$as_method() == Some(**other as $num)
+                }
+            }
+
+            impl<'d, F, I, S> PartialEq<$ty> for &$to<'d, F, I, S>
+            where
+                F: Copy + ToMut<f64> + PartialEq,
+                I: Copy + ToMut<i64> + PartialEq,
+                S: Clone + ToMutStr<'d> + PartialEq,
+            {
+                fn eq(&self, other: &$ty) -> bool {
+                    self.$as_method() == Some(*other as $num)
+                }
+            }
+
+            impl<'a, 'd, F, I, S > PartialEq<$ty> for &mut $to<'d, F, I, S>
+            where
+                F: Copy + ToMut<f64> + PartialEq,
+                I: Copy + ToMut<i64> + PartialEq,
+                S: Clone + ToMutStr<'d> + PartialEq,
+            {    fn eq(&self, other: &$ty) -> bool {
+                    self.$as_method() == Some(*other as $num)
+                }
+            }
+        )*)*
+    }
 }
