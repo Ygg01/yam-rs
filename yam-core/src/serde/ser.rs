@@ -187,7 +187,7 @@ where
     }
 
     #[inline]
-    fn write_before_block_elem<'a>(
+    fn write_before_block_elem(
         &mut self,
         is_first: bool,
         depth: usize,
@@ -1104,8 +1104,7 @@ where
 
 #[cfg(test)]
 mod test {
-    use crate::node::SpanYam;
-    use crate::prelude::{Span, YamlDocAccess, YamlFormatter};
+    use crate::prelude::{Span, SpanYam, YamlDocAccess, YamlFormatter};
     use crate::serde::NullFormat;
     use crate::serde::ser::FlowStyle;
     use crate::to_formatted_string;
