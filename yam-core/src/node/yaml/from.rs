@@ -5,6 +5,7 @@ use crate::prelude::{YamlDocAccess, YamlEntry};
 use crate::simple_from_conv;
 use alloc::string::String;
 use alloc::vec::Vec;
+use core::num::TryFromIntError;
 
 simple_from_conv!(char => Yaml, from_char);
 simple_from_conv!(String  => Yaml, from_string);
@@ -41,6 +42,24 @@ where
             .map(|(key, value)| YamlEntry::new(key.into(), value.into()))
             .collect();
         Yaml(YamlData::Mapping(sequence))
+    }
+}
+
+impl<'a> TryFrom<u64> for Yaml<'a> {
+    type Error = TryFromIntError;
+
+    fn try_from(value: u64) -> Result<Self, Self::Error> {
+        let conv: i64 = value.try_into()?;
+        Ok(Yaml::from_integer(conv))
+    }
+}
+
+impl<'a> TryFrom<usize> for Yaml<'a> {
+    type Error = TryFromIntError;
+
+    fn try_from(value: usize) -> Result<Self, Self::Error> {
+        let conv: i64 = value.try_into()?;
+        Ok(Yaml::from_integer(conv))
     }
 }
 

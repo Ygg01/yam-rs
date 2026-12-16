@@ -2,6 +2,7 @@ use crate::node::{SpanYam, YamlData, YamlScalar};
 use crate::prelude::{YamlDocAccess, YamlEntry};
 use alloc::string::String;
 use alloc::vec::Vec;
+use core::num::TryFromIntError;
 use yam_parser::Span;
 
 crate::simple_from_conv!(char => SpanYam, from_char);
@@ -48,6 +49,24 @@ where
             yaml: YamlData::Mapping(sequence),
             span: Span::new(first.start, last.end),
         }
+    }
+}
+
+impl<'a> TryFrom<u64> for SpanYam<'a> {
+    type Error = TryFromIntError;
+
+    fn try_from(value: u64) -> Result<Self, Self::Error> {
+        let conv: i64 = value.try_into()?;
+        Ok(SpanYam::from_integer(conv))
+    }
+}
+
+impl<'a> TryFrom<usize> for SpanYam<'a> {
+    type Error = TryFromIntError;
+
+    fn try_from(value: usize) -> Result<Self, Self::Error> {
+        let conv: i64 = value.try_into()?;
+        Ok(SpanYam::from_integer(conv))
     }
 }
 
