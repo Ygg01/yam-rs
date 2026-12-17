@@ -86,43 +86,43 @@ fn test_from_methods_scalar() {
     let yaml = Yaml::from(input);
     let span_yaml = SpanYam::from(input);
     assert_eq!(yaml.as_f64(), span_yaml.as_f64());
-    assert_eq!(yaml, input);
+    assert_eq!(input, yaml);
 
     let input = 3.0f32;
     let yaml = Yaml::from(input);
     let span_yaml = SpanYam::from(input);
     assert_eq!(yaml.as_f64(), span_yaml.as_f64());
-    assert_eq!(yaml, input);
+    assert_eq!(input, yaml);
 
     let input = 1i8;
     let yaml = Yaml::from(input);
     let span_yaml = SpanYam::from(input);
     assert_eq!(yaml.as_i64(), span_yaml.as_i64());
-    assert_eq!(yaml, input);
+    assert_eq!(input, yaml);
 
     let input = 2i16;
     let yaml = Yaml::from(input);
     let span_yaml = SpanYam::from(input);
     assert_eq!(yaml.as_i64(), span_yaml.as_i64());
-    assert_eq!(yaml, input);
+    assert_eq!(input, yaml);
 
     let input = 3i32;
     let yaml = Yaml::from(input);
     let span_yaml = SpanYam::from(input);
     assert_eq!(yaml.as_i64(), span_yaml.as_i64());
-    assert_eq!(yaml, input);
+    assert_eq!(input, yaml);
 
     let input = 4i64;
     let yaml = Yaml::from(input);
     let span_yaml = SpanYam::from(input);
     assert_eq!(yaml.as_i64(), span_yaml.as_i64());
-    assert_eq!(yaml, input);
+    assert_eq!(input, yaml);
 
     let input = "1";
     let yaml = Yaml::from(input);
     let span_yaml = SpanYam::from(input);
     assert_eq!(yaml.as_str(), span_yaml.as_str());
-    assert_eq!(yaml, input);
+    assert_eq!(input, yaml);
 
     let input = true;
     let mut yaml = Yaml::from(input);
@@ -131,7 +131,7 @@ fn test_from_methods_scalar() {
         yaml.as_bool_mut().unwrap_or(&mut false),
         span_yaml.as_bool_mut().unwrap_or(&mut false)
     );
-    assert_eq!(yaml, input);
+    assert_eq!(input, yaml);
 
     let a: Yaml = Yaml::null();
     let b: SpanYam = SpanYam::null();
@@ -344,6 +344,68 @@ fn test_should_panic(#[case] yaml: YamlType, #[case] test_type: TestType) {
     };
 }
 
+#[test]
+fn test_span_equality() {
+    macro_rules! test_eq {
+        ($frm:expr) => {
+            let frm = $frm;
+            let span1 = SpanYam::from(frm);
+            let mut span2 = SpanYam::from(frm);
+
+            assert_eq!(span1, span2);
+            assert_eq!(frm, span1);
+            assert_eq!(span2, frm);
+            assert_eq!(span2, &frm);
+            assert_eq!(&span1, frm);
+            assert_eq!(&mut span2, frm);
+        };
+        ($try_from:ident $frm:expr) => {
+            let frm = $frm;
+            let span1 = SpanYam::$try_from(frm).unwrap();
+            let mut span2 = SpanYam::$try_from(frm).unwrap();
+
+            assert_eq!(span1, span2);
+            assert_eq!(frm, span1);
+            assert_eq!(span2, frm);
+            assert_eq!(&span1, frm);
+            assert_eq!(&mut span2, frm);
+        };
+    }
+
+    test_eq!(true);
+    test_eq!(-2i8);
+    test_eq!(-3i16);
+    test_eq!(-4i32);
+    test_eq!(-4i64);
+    test_eq!(11u8);
+    test_eq!(13u16);
+    test_eq!(17u32);
+    test_eq!(try_from 19u64);
+    test_eq!(try_from 23usize);
+    test_eq!(try_from 29isize);
+    test_eq!('b');
+    test_eq!("TEST_STRING");
+    test_eq!(3.123123f32);
+    test_eq!(6.123123f64);
+
+    let string = "String".to_string();
+    let span1 = SpanYam::from(&string);
+    let mut span2 = SpanYam::from(&string);
+
+    assert_eq!(span1, span2);
+    assert_eq!(&span1, span2);
+    assert_eq!(string, span1);
+    assert_eq!(span2, string);
+    assert_eq!(span2, &string);
+    assert_eq!(&span1, string);
+    assert_eq!(&mut span2, string);
+
+    let null1: SpanYam = SpanYam::null();
+    let null2 = SpanYam::null();
+    assert_eq!(null1, null2);
+    assert_ne!(null1, SpanYam::from_integer(3));
+}
+
 #[rstest]
 #[case::seq_empt(true, true)]
 #[case::seq_full(true, false)]
@@ -389,8 +451,10 @@ fn test_into_tagged() {
     let mut yaml = Yaml::<'_>::from(scalar);
     yaml = yaml.into_tagged(Cow::Owned(tag.clone()));
 
+    assert!(yaml.is_tagged());
     assert_eq!(yaml.get_tag(), Some(tag.clone()));
     assert_eq!(yaml_span.get_tag(), Some(tag));
+    assert!(!yaml.is_binary_schema());
 }
 
 #[test]
@@ -416,7 +480,7 @@ fn test_mapping() {
 
     let yaml: Yaml = to_yaml(map).unwrap();
     assert!(yaml.is_mapping());
-    assert_eq!(yaml["answer"], 42);
+    assert_eq!(42, yaml["answer"]);
 }
 
 #[test]
@@ -433,4 +497,18 @@ fn test_binary_mapping() {
     let yaml: Yaml = to_yaml(bin_convert).unwrap();
     assert!(yaml.is_mapping());
     assert!(yaml["byte_buf"].is_tagged());
+}
+
+#[test]
+fn test_into() {
+    let fl = -0.3;
+    let bool = SpanYam::from(true);
+    let not_bool = SpanYam::from(-3);
+    let float = SpanYam::from(fl);
+    let integer = SpanYam::from(32);
+
+    assert_eq!(bool.into_bool(), Some(true));
+    assert_eq!(not_bool.into_bool(), None);
+    assert_eq!(float.into_f64(), Some(fl));
+    assert_eq!(integer.into_i64(), Some(32));
 }
