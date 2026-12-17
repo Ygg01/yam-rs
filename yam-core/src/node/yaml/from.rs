@@ -1,25 +1,25 @@
 // From conversions
 
+use crate::impl_from_conv;
 use crate::node::{Yaml, YamlData, YamlScalar};
 use crate::prelude::{YamlDocAccess, YamlEntry};
-use crate::simple_from_conv;
 use alloc::string::String;
 use alloc::vec::Vec;
 use core::num::TryFromIntError;
 
-simple_from_conv!(char => Yaml, from_char);
-simple_from_conv!(String  => Yaml, from_string);
-simple_from_conv!(&str  => Yaml, from_string);
-simple_from_conv!(bool  => Yaml, from_bool);
-simple_from_conv!(f64  => Yaml, from_float);
-simple_from_conv!(f32  => Yaml, from_float);
-simple_from_conv!(i8  => Yaml, from_integer);
-simple_from_conv!(i16  => Yaml, from_integer);
-simple_from_conv!(i32  => Yaml, from_integer);
-simple_from_conv!(i64  => Yaml, from_integer);
-simple_from_conv!(u32  => Yaml, from_integer);
-simple_from_conv!(u16  => Yaml, from_integer);
-simple_from_conv!(u8  => Yaml, from_integer);
+impl_from_conv!(
+    from Yaml
+    from_char [char]
+    from_bool [bool]
+    from_float [f32, f64]
+    from_string [&str, String, &String]
+    from_integer [i8, i16, i32, i64, u8, u16, u32]
+);
+
+impl_from_conv!(
+    try_from Yaml
+    from_integer cast i64 [u64, isize, usize]
+);
 
 impl<'a, T> From<Vec<T>> for Yaml<'a>
 where
@@ -42,24 +42,6 @@ where
             .map(|(key, value)| YamlEntry::new(key.into(), value.into()))
             .collect();
         Yaml(YamlData::Mapping(sequence))
-    }
-}
-
-impl<'a> TryFrom<u64> for Yaml<'a> {
-    type Error = TryFromIntError;
-
-    fn try_from(value: u64) -> Result<Self, Self::Error> {
-        let conv: i64 = value.try_into()?;
-        Ok(Yaml::from_integer(conv))
-    }
-}
-
-impl<'a> TryFrom<usize> for Yaml<'a> {
-    type Error = TryFromIntError;
-
-    fn try_from(value: usize) -> Result<Self, Self::Error> {
-        let conv: i64 = value.try_into()?;
-        Ok(Yaml::from_integer(conv))
     }
 }
 

@@ -19,14 +19,32 @@ pub(crate) mod yaml_data;
 /// - `$to` - Ident of type to which it `From<$from> for` applies.
 /// - `method` - Ident (name) of a method from `YamDocAccess` that provides access to underlying type
 ///   otherwise it doesn't use any conversion.
-macro_rules! simple_from_conv {
-    ($from: ty => $to: ident, $method: ident) => {
-        impl<'a> From<$from> for $to<'a> {
-            #[inline]
-            fn from(value: $from) -> Self {
-                $to::$method(value)
+macro_rules! impl_from_conv {
+    (from $from:ident $($from_method:ident [$($ty:ty),*])*) => {
+        $($(
+            impl<'a> From<$ty> for $from<'a> {
+                #[inline]
+                fn from(value: $ty) -> Self {
+                    $from::$from_method(value)
+                }
             }
-        }
+        )*)*
+    };
+    (try_from $from:ident $($from_method:ident cast $as:ty [$($ty:ty),*])*) => {
+        $($(
+            impl<'a> TryFrom<$ty> for $from<'a> {
+                type Error = TryFromIntError;
+
+                #[inline]
+                fn try_from(value: $ty) -> Result<Self, Self::Error> {
+                    let conv : $as = match value.try_into() {
+                        Ok(x) => x,
+                        Err(e) => return Err(e),
+                    };
+                    Ok($from::$from_method(conv))
+                }
+            }
+        )*)*
     };
 }
 #[macro_export]

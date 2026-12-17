@@ -1,3 +1,4 @@
+use crate::impl_from_conv;
 use crate::node::{SpanYam, YamlData, YamlScalar};
 use crate::prelude::{YamlDocAccess, YamlEntry};
 use alloc::string::String;
@@ -5,19 +6,20 @@ use alloc::vec::Vec;
 use core::num::TryFromIntError;
 use yam_parser::Span;
 
-crate::simple_from_conv!(char => SpanYam, from_char);
-crate::simple_from_conv!(String  => SpanYam, from_string);
-crate::simple_from_conv!(&str  => SpanYam, from_string);
-crate::simple_from_conv!(bool  => SpanYam, from_bool);
-crate::simple_from_conv!(f64  => SpanYam, from_float);
-crate::simple_from_conv!(f32  => SpanYam, from_float);
-crate::simple_from_conv!(i8  => SpanYam, from_integer);
-crate::simple_from_conv!(i16  => SpanYam, from_integer);
-crate::simple_from_conv!(i32  => SpanYam, from_integer);
-crate::simple_from_conv!(i64  => SpanYam, from_integer);
-crate::simple_from_conv!(u32  => SpanYam, from_integer);
-crate::simple_from_conv!(u16  => SpanYam, from_integer);
-crate::simple_from_conv!(u8  => SpanYam, from_integer);
+impl_from_conv!(
+    from SpanYam
+    from_char [char]
+    from_bool [bool]
+    from_float [f32, f64]
+    from_string [&str, String, &String]
+    from_integer [i8, i16, i32, i64, u8, u16, u32]
+);
+
+impl_from_conv!(
+    try_from SpanYam
+    from_integer cast i64 [u64, isize, usize]
+);
+
 impl<'a, T> From<Vec<T>> for SpanYam<'a>
 where
     T: Into<SpanYam<'a>>,
@@ -49,24 +51,6 @@ where
             yaml: YamlData::Mapping(sequence),
             span: Span::new(first.start, last.end),
         }
-    }
-}
-
-impl<'a> TryFrom<u64> for SpanYam<'a> {
-    type Error = TryFromIntError;
-
-    fn try_from(value: u64) -> Result<Self, Self::Error> {
-        let conv: i64 = value.try_into()?;
-        Ok(SpanYam::from_integer(conv))
-    }
-}
-
-impl<'a> TryFrom<usize> for SpanYam<'a> {
-    type Error = TryFromIntError;
-
-    fn try_from(value: usize) -> Result<Self, Self::Error> {
-        let conv: i64 = value.try_into()?;
-        Ok(SpanYam::from_integer(conv))
     }
 }
 

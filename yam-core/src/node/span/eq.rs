@@ -117,6 +117,18 @@ where
     }
 }
 
+impl<'a, F, I, S> PartialEq<&&str> for SpanYam<'a, F, I, S>
+where
+    F: Copy + ToMut<f64> + PartialEq,
+    I: Copy + ToMut<i64> + PartialEq,
+    S: Clone + ToMutStr<'a> + PartialEq,
+{
+    #[inline]
+    fn eq(&self, other: &&&str) -> bool {
+        self.as_str().eq(&Some(other))
+    }
+}
+
 impl<'a, F, I, S> PartialEq<SpanYam<'a, F, I, S>> for &str
 where
     F: Copy + ToMut<f64> + PartialEq,
@@ -290,6 +302,6 @@ where
     S: Clone + ToMutStr<'a> + PartialEq,
 {
     fn eq(&self, other: &SpanYam<'a, F, I, S>) -> bool {
-        self.yaml == other.yaml && self.span == other.span
+        self.yaml == other.yaml
     }
 }
