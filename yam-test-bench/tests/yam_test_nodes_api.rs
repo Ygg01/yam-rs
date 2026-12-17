@@ -345,29 +345,47 @@ fn test_should_panic(#[case] yaml: YamlType, #[case] test_type: TestType) {
 }
 
 #[test]
-fn test_span_equality() {
+fn test_equality() {
     macro_rules! test_eq {
         ($frm:expr) => {
             let frm = $frm;
-            let span1 = SpanYam::from(frm);
-            let mut span2 = SpanYam::from(frm);
+            let span1 = SpanYam::from($frm);
+            let mut span2 = SpanYam::from($frm);
 
             assert_eq!(span1, span2);
             assert_eq!(frm, span1);
             assert_eq!(span2, frm);
-            assert_eq!(span2, &frm);
-            assert_eq!(&span1, frm);
+            assert_eq!(&span2, frm);
+            assert_eq!(&mut span2, frm);
+
+            let span1 = Yaml::from($frm);
+            let mut span2 = Yaml::from($frm);
+
+            assert_eq!(span1, span2);
+            assert_eq!(frm, span1);
+            assert_eq!(span2, frm);
+            assert_eq!(&span2, frm);
             assert_eq!(&mut span2, frm);
         };
         ($try_from:ident $frm:expr) => {
             let frm = $frm;
-            let span1 = SpanYam::$try_from(frm).unwrap();
-            let mut span2 = SpanYam::$try_from(frm).unwrap();
+            let span1 = SpanYam::$try_from($frm).unwrap();
+            let mut span2 = SpanYam::$try_from($frm).unwrap();
 
             assert_eq!(span1, span2);
             assert_eq!(frm, span1);
             assert_eq!(span2, frm);
-            assert_eq!(&span1, frm);
+            assert_eq!(&span2, frm);
+            assert_eq!(&mut span2, frm);
+
+            let frm = $frm;
+            let span1 = Yaml::$try_from($frm).unwrap();
+            let mut span2 = Yaml::$try_from($frm).unwrap();
+
+            assert_eq!(span1, span2);
+            assert_eq!(frm, span1);
+            assert_eq!(span2, frm);
+            assert_eq!(&span2, frm);
             assert_eq!(&mut span2, frm);
         };
     }
@@ -387,6 +405,7 @@ fn test_span_equality() {
     test_eq!("TEST_STRING");
     test_eq!(3.123123f32);
     test_eq!(6.123123f64);
+    test_eq!(vec![2, 3]);
 
     let string = "String".to_string();
     let span1 = SpanYam::from(&string);
@@ -404,6 +423,29 @@ fn test_span_equality() {
     let null2 = SpanYam::null();
     assert_eq!(null1, null2);
     assert_ne!(null1, SpanYam::from_integer(3));
+
+    let bad1: Yaml = Yaml::bad_value();
+    let bad2 = Yaml::bad_value();
+    assert_eq!(bad1, bad2);
+    assert_ne!(bad2, Yaml::from_integer(3));
+
+    let abc = vec!["a", "b", "c"];
+    let vec1: Yaml = Yaml::from(vec!["a", "b"]);
+    let mut vec2 = Yaml::from(vec!["a", "b", "d"]);
+
+    assert_ne!(vec1, vec2);
+    assert_ne!(vec1, abc);
+    assert_ne!(vec2, abc);
+    assert_ne!(&mut vec2, abc);
+
+    let abc = vec!["a", "b", "c"];
+    let vec1: SpanYam = SpanYam::from(vec!["a", "b"]);
+    let mut vec2 = SpanYam::from(vec!["a", "b", "d"]);
+
+    assert_ne!(vec1, vec2);
+    assert_ne!(vec1, abc);
+    assert_ne!(vec2, abc);
+    assert_ne!(&mut vec2, abc);
 }
 
 #[rstest]
@@ -501,14 +543,34 @@ fn test_binary_mapping() {
 
 #[test]
 fn test_into() {
-    let fl = -0.3;
-    let bool = SpanYam::from(true);
-    let not_bool = SpanYam::from(-3);
-    let float = SpanYam::from(fl);
-    let integer = SpanYam::from(32);
+    {
+        let fl = -0.3;
+        let bool = SpanYam::from(true);
+        let not_bool = SpanYam::from(-3);
+        let float = SpanYam::from(fl);
+        let integer = SpanYam::from(32);
+        let string: SpanYam = SpanYam::from_str("testing");
 
-    assert_eq!(bool.into_bool(), Some(true));
-    assert_eq!(not_bool.into_bool(), None);
-    assert_eq!(float.into_f64(), Some(fl));
-    assert_eq!(integer.into_i64(), Some(32));
+        assert_eq!(bool.into_bool(), Some(true));
+        assert_eq!(not_bool.into_bool(), None);
+        assert_eq!(float.into_f64(), Some(fl));
+        assert_eq!(integer.into_i64(), Some(32));
+        let cow = string.into_cow().unwrap();
+        assert_eq!(&cow, "testing");
+    }
+    {
+        let fl = -0.3;
+        let bool = Yaml::from(true);
+        let not_bool = Yaml::from(-3);
+        let float = Yaml::from(fl);
+        let integer = Yaml::from(32);
+        let string: Yaml = Yaml::from_str("testing");
+
+        assert_eq!(bool.into_bool(), Some(true));
+        assert_eq!(not_bool.into_bool(), None);
+        assert_eq!(float.into_f64(), Some(fl));
+        assert_eq!(integer.into_i64(), Some(32));
+        let cow = string.into_cow().unwrap();
+        assert_eq!(&cow, "testing");
+    }
 }

@@ -1,7 +1,8 @@
-use crate::node::Yaml;
+use crate::node::{Yaml, YamlData};
 use crate::partialeq_numeric;
 use crate::prelude::{ToMut, ToMutStr, YamlDocAccess};
 use alloc::string::{String, ToString};
+use alloc::vec::Vec;
 
 partialeq_numeric!(
     for Yaml
@@ -59,7 +60,7 @@ where
 
 /// This conversion is potentially fallible on 64-bit systems,
 /// numbers bigger than i64 can't be stored
-/// in `Yaml`
+/// in `YamlData`
 impl<'a, F, I, S> PartialEq<usize> for Yaml<'a, F, I, S>
 where
     F: Copy + ToMut<f64> + PartialEq,
@@ -227,18 +228,6 @@ where
     }
 }
 
-impl<'a, F, I, S> PartialEq<&char> for Yaml<'a, F, I, S>
-where
-    F: Copy + ToMut<f64> + PartialEq,
-    I: Copy + ToMut<i64> + PartialEq,
-    S: Clone + ToMutStr<'a> + PartialEq,
-{
-    #[inline]
-    fn eq(&self, other: &&char) -> bool {
-        self.as_str().eq(&Some(&other.to_string()))
-    }
-}
-
 impl<'a, F, I, S> PartialEq<Yaml<'a, F, I, S>> for char
 where
     F: Copy + ToMut<f64> + PartialEq,
@@ -291,5 +280,77 @@ where
 {
     fn eq(&self, other: &Yaml<'a, F, I, S>) -> bool {
         self.0 == other.0
+    }
+}
+
+impl<'a, F, I, S, T> PartialEq<Vec<T>> for Yaml<'a, F, I, S>
+where
+    F: Copy + ToMut<f64> + PartialEq,
+    I: Copy + ToMut<i64> + PartialEq,
+    S: Clone + ToMutStr<'a> + PartialEq,
+    T: PartialEq<Yaml<'a, F, I, S>> + Into<Yaml<'a, F, I, S>>,
+{
+    fn eq(&self, other: &Vec<T>) -> bool {
+        match self.0 {
+            YamlData::Sequence(ref seq) if seq.len() == other.len() => seq
+                .iter()
+                .enumerate()
+                .all(|(pos, yaml)| other.get(pos).is_some_and(|x| x.eq(yaml))),
+            _ => false,
+        }
+    }
+}
+
+impl<'a, F, I, S, T> PartialEq<Vec<T>> for &Yaml<'a, F, I, S>
+where
+    F: Copy + ToMut<f64> + PartialEq,
+    I: Copy + ToMut<i64> + PartialEq,
+    S: Clone + ToMutStr<'a> + PartialEq,
+    T: PartialEq<Yaml<'a, F, I, S>> + Into<Yaml<'a, F, I, S>>,
+{
+    fn eq(&self, other: &Vec<T>) -> bool {
+        match self.0 {
+            YamlData::Sequence(ref seq) if seq.len() == other.len() => seq
+                .iter()
+                .enumerate()
+                .all(|(pos, yaml)| other.get(pos).is_some_and(|x| x.eq(yaml))),
+            _ => false,
+        }
+    }
+}
+
+impl<'a, F, I, S, T> PartialEq<Vec<T>> for &mut Yaml<'a, F, I, S>
+where
+    F: Copy + ToMut<f64> + PartialEq,
+    I: Copy + ToMut<i64> + PartialEq,
+    S: Clone + ToMutStr<'a> + PartialEq,
+    T: PartialEq<Yaml<'a, F, I, S>> + Into<Yaml<'a, F, I, S>>,
+{
+    fn eq(&self, other: &Vec<T>) -> bool {
+        match self.0 {
+            YamlData::Sequence(ref seq) if seq.len() == other.len() => seq
+                .iter()
+                .enumerate()
+                .all(|(pos, yaml)| other.get(pos).is_some_and(|x| x.eq(yaml))),
+            _ => false,
+        }
+    }
+}
+
+impl<'a, F, I, S, T> PartialEq<Yaml<'a, F, I, S>> for Vec<T>
+where
+    F: Copy + ToMut<f64> + PartialEq,
+    I: Copy + ToMut<i64> + PartialEq,
+    S: Clone + ToMutStr<'a> + PartialEq,
+    T: PartialEq<Yaml<'a, F, I, S>>,
+{
+    fn eq(&self, other: &Yaml<'a, F, I, S>) -> bool {
+        match other.0 {
+            YamlData::Sequence(ref seq) if seq.len() == self.len() => seq
+                .iter()
+                .enumerate()
+                .all(|(pos, yaml)| self.get(pos).is_some_and(|x| x.eq(yaml))),
+            _ => false,
+        }
     }
 }
