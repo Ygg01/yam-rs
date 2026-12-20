@@ -28,6 +28,51 @@ To add yam to your project
 cargo add yam-core
 ```
 
+# Examples
+
+## Serde usage
+
+By default, the `serde` functionality is turned on so a converting YAML to an object can be as simple as declaring a
+structure to `#[derive(Serialize, Deserialize)]` and importing with `from_str` method using `use yam_core::from_str;`.
+
+For full example check [`serde_example`](https://github.com/Ygg01/yam-rs/tree/master/yam-core/examples/serde_example.rs)
+or check the code below:
+
+```rust
+extern crate yam_core;
+
+use serde::{Deserialize, Serialize};
+use yam_core::{from_str, to_string};
+
+#[derive(Serialize, Deserialize, Debug)]
+pub struct Person {
+  pub name: String,
+  pub age: i32,
+  pub email: Option<String>,
+}
+
+const PERSONS: &str = r#"
+- name: Adam Smith
+  age: 31
+  email: asmith@example.com
+- name: Mark Jones
+  age: 21
+"#;
+
+fn main() {
+  let parse: Vec<Person> = from_str(PERSONS).unwrap();
+  println!("{:#?}", parse[0]);
+  let string = to_string(&parse[0]).unwrap();
+  println!("{}", string);
+}
+
+```
+
+To convert Person into Yaml, import with `ues yam_core::to_string;`. Note that due to YAML specific formatting, input
+and
+output aren't guaranteed to look identical buta round trip `from_str` -> `to_string` -> `from_str` should result in same
+structure for a given `Serializable` type.
+
 ## Parsing example
 
 This example creates a simple Yaml string. Parses it and pulls out elements using indexes.

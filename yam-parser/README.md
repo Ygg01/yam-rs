@@ -36,15 +36,13 @@ will cause the parser issues.
 
 ### Minor YAML rant
 
-In theory, we try to predict where a sequence or mapping begins using SIMD, but YAML complexity
+In theory, you can try to predict where a sequence or mapping begins using SIMD, but YAML complexity
 all but guarantees it's nigh impossible - since there are two types of quoted string (single and double quoted), plus
-comments,
-plus one unquoted string and two more block strings.
+comments, plus one unquoted string and two more block strings.
 
 To demonstrate the ambiguity: `'  "  #  '"` will have different semantic depending on whether `'`, `"` or `#` is the
 first unescaped character. And stuff like indentation and being inside block literal will render it impossible to
-determine
-if a character is a semantically important token (e.g. `[` in `["a", "b"]`) or just a part of block quote:
+determine if a character is a semantically important token (e.g. `[` in `["a", "b"]`) or just a part of block quote:
 
 ```yaml
 >
