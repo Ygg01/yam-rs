@@ -8,15 +8,11 @@ repository = "https://github.com/Ygg01/yam-rs"
 
 description = "Pure Rust YAML reader and writer (to be added)"
 categories = ["parsing"]
-keywords = ["yaml", "parser", "serde"]
+keywords = ["yaml", "serde"]
 license = "LGPL-3.0-only"
 readme = "../README.md"
 authors = [
     "Ygg01 <y.laughing.man.y@gmail.com>",
-    # Saphyr.rs authors
-    "David Aguilar <davvid@gmail.com>",
-    "Ethiraric <ethiraric@gmail.com>",
-    "Yuheng Chen <yuhengchen@sensetime.com>"
 ]
 
 ### Sets up so docs emit features
@@ -37,18 +33,21 @@ unicode-segmentation = { version = "1.13.3", optional = true }
 [dev-dependencies]
 serde = { version = "1.0.229", features = ["derive"] }
 
-### FEATURES
+# Features
 
 [features]
 default = ["serde"]
 
-# Enables processing comments in parser
+## Enables processing comments in parser
 comment = ["yam-parser/comment"]
 
-# Enables (de)serialization from and to YAML string or values.
+## Enables (de)serialization from and to YAML string or values.
+## Disable it if you want to use just YamEmitter/YamLoader.
 serde = [
     "serde_core", "unicode-segmentation"
 ]
+
+# Examples
 
 [[example]]
 name = "simple_loader"

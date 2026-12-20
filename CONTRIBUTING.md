@@ -20,7 +20,7 @@ I'll try to respond in 24-72h but be patient, it's not my full-time job. All PRs
 
 ### Testing
 
-For testing it's suggested to use `cargo nextest run`
+For testing it's suggested to use `cargo nextest run && cargo test  --all --doc`
 because during tests a case can sometimes `TIMEOUT`. These cases are nicely addressed by `nextest`.
 
 #### Installing nextest
@@ -34,8 +34,9 @@ cargo install --locked cargo-nextest
 
 ## LLM and AI policy
 
-I don't welcome nor reject any AI generated code or PRs.
+I don't welcome nor reject any AI generated code or PRs. This stance may change
+if the LLM code becomes uncopyrightable, but this project uses a very public license.
 
 It's a tool, but at the end of the day it's your responsibility. If I have questions I'll expect **YOU** (the submitter) to answer it, not
-your AI. If you submit LLM response without me asking for it, it will be grounds for closing the PR.
+your AI. If you submit LLM response without me asking for it, it will be grounds for closing the PR or worse.
 

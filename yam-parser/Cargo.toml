@@ -2,6 +2,26 @@
 name = "yam-parser"
 version = "0.1.0"
 edition = "2024"
+rust-version = "1.99.0"
+documentation = "https://docs.rs/yam-parser"
+repository = "https://github.com/Ygg01/yam-rs"
+
+description = "Pure Rust YAML parser based on saphyr.rs"
+categories = ["parsing"]
+keywords = ["yaml", "parser", ]
+license = "LGPL-3.0-only"
+readme = "README.md"
+authors = [
+    "Ygg01 <y.laughing.man.y@gmail.com>",
+    # Saphyr.rs authors
+    "David Aguilar <davvid@gmail.com>",
+    "Ethiraric <ethiraric@gmail.com>",
+    "Yuheng Chen <yuhengchen@sensetime.com>"
+]
+
+### Sets up so docs emit features
+[package.metadata.docs.rs]
+features = ["comment"]
 
 [dependencies]
 fearless_simd = { version = "1.2.0", features = ["libm"] }

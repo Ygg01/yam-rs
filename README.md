@@ -9,15 +9,15 @@ the [YAML 1.2.2](https://yaml.org/spec/1.2.2/) test suite.
 ## Why use it?
 
 - You need a `no_std` zero-copy YAML parser
-- With few dependencies (currently `yam-core` only needs `fearless_simd` and its `libm` dependency)
-- With spans and comment support (see `comments` feature in `yam-core`)
-- If you need to serialize structs to and from YAML (use `serde` feature) with minimal dependencies (only uses `serde_core` and
-  `unicode-segmentation`)
+- With few dependencies (currently `yam-parser` only needs `fearless_simd` and its `libm` dependency)
+- With spans and comment support (see `comment` feature in `yam-core` and `yam-parser`).
+- If you need to serialize structs to and from YAML (use `serde` feature) with minimal dependencies (only uses
+  `serde_core` and `unicode-segmentation`)
 
 ## Why not use it?
 
 - You need to parse YAML in 1.1 mode.
-- If you need to serialize complex graphs, aliases and circular references.
+- If you need to serialize complex graphs, aliases and circular references using references.
 - You need precise whitespace AST handling, for formatting.
 
 # Installation & Usage
@@ -160,9 +160,7 @@ They are mentioned under [License folder](./.license).
 
 # License
 
-Licensed under either of
+Licensed under
 
 - GNU Lesser General Public License, Version 3.0 (LICENSE-LGPL or https://opensource.org/license/lgpl-3-0)
-- MIT license (LICENSE-MIT or http://opensource.org/licenses/MIT)
-
 at your option.
