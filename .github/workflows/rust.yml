@@ -50,3 +50,10 @@ jobs:
           token: ${{ secrets.CODECOV_TOKEN }}
           files: lcov.info
           fail_ci_if_error: 'true'
+      - name: Check docs
+        run: >
+          rustup update nightly
+          rustup default nightly
+          cargo install cargo-docs-rs
+          cargo docs-rs -p yam-core
+          cargo docs-rs -p yam-parser
