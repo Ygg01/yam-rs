@@ -2,9 +2,9 @@
 //!
 //! [`YamSerializer`] is used by the Serde integration to convert a struct into
 //! a valid YAML document. Its output is not configurable. For configurable representation
-//! use [`YamEmitter`].
+//! use [`crate::prelude::YamEmitter`].
 use crate::emitter::YamWriter;
-use crate::prelude::YamFormatter;
+use crate::prelude::{FlowStyle, YamFormatter, YamlStyle};
 use crate::serde::escape_str::{CanBeScalar, escape_double_quotes, escape_single_quotes};
 use alloc::string::{String, ToString};
 use alloc::vec::Vec;
@@ -21,27 +21,6 @@ use yam_parser::{ScalarType, binary};
 trait YamlWhitespace {
     fn is_splittable_ws(&self) -> bool;
     fn is_last_char_splittable_ws(&self) -> bool;
-}
-
-/// Styles that are usable in YAML flow context.
-#[derive(Debug, Copy, Clone, PartialEq)]
-pub enum FlowStyle {
-    /// Unquoted flow strings e.g. `[foo, bar]`
-    Plain,
-    /// Double-quoted flow strings e.g. `["foo", "bar"]`. Default for JSON.
-    DoubleQuote,
-    /// Single-quoted flow strings e.g. `['foo', 'bar']`.
-    SingleQuote,
-}
-
-impl FlowStyle {
-    pub(crate) fn to_scalar_type(self) -> ScalarType {
-        match self {
-            FlowStyle::Plain => ScalarType::Plain,
-            FlowStyle::DoubleQuote => ScalarType::DoubleQuote,
-            FlowStyle::SingleQuote => ScalarType::SingleQuote,
-        }
-    }
 }
 
 impl YamlWhitespace for str {
@@ -719,31 +698,6 @@ pub enum CompoundState {
     Rest,
 }
 
-#[derive(Eq, PartialEq, Copy, Clone, Debug, Default)]
-#[repr(u8)]
-/// Style of the document
-pub enum YamlStyle {
-    /// Block style of the overall YAML document
-    /// ```yaml
-    /// - a: b
-    ///   c: d
-    /// ```
-    #[default]
-    Block = 1,
-    /// Flow style of the overall YAML document. Roughly corresponds to JSON
-    /// ```yaml
-    /// [a: b, c: d]
-    /// ```
-    Flow = 2,
-    /// Explicit block style where most nodes will be Block and Keys of Maps are in explicit form.
-    /// ```yaml
-    /// - ? a
-    ///   : b
-    ///   ? c
-    ///   : d
-    Explicit = 3,
-}
-
 #[allow(private_interfaces)]
 #[doc(hidden)]
 pub struct Compound<'a, W> {
@@ -1132,8 +1086,7 @@ where
 
 #[cfg(test)]
 mod test {
-    use crate::prelude::{Span, SpanYam, YamlDocAccess, YamFormatter};
-    use crate::serde::NullFormat;
+    use crate::prelude::{NullFormat, Span, SpanYam, YamFormatter, YamlDocAccess};
     use crate::serde::ser::FlowStyle;
     use crate::to_formatted_string;
     use alloc::collections::BTreeMap;

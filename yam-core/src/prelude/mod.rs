@@ -16,10 +16,8 @@ pub use loader::YamLoader;
 
 mod loader;
 
-pub use yam_parser::{Marker, Span, Tag};
 use yam_parser::ScalarType;
-use crate::serde::NullFormat;
-use crate::serde::ser::{FlowStyle, YamlStyle};
+pub use yam_parser::{Marker, Span, Tag};
 
 ///
 /// Represents the different types of nodes that can exist in a data structure or a parsing scenario.
@@ -1032,5 +1030,89 @@ impl YamFormatter {
     #[inline]
     pub fn set_null_format(&mut self, fmt: NullFormat) {
         self.null_format = fmt.to_null_string();
+    }
+}
+
+/// Styles that are usable in YAML flow context.
+#[derive(Debug, Copy, Clone, PartialEq)]
+pub enum FlowStyle {
+    /// Unquoted flow strings e.g. `[foo, bar]`
+    Plain,
+    /// Double-quoted flow strings e.g. `["foo", "bar"]`. Default for JSON.
+    DoubleQuote,
+    /// Single-quoted flow strings e.g. `['foo', 'bar']`.
+    SingleQuote,
+}
+
+impl FlowStyle {
+    pub(crate) fn to_scalar_type(self) -> ScalarType {
+        match self {
+            FlowStyle::Plain => ScalarType::Plain,
+            FlowStyle::DoubleQuote => ScalarType::DoubleQuote,
+            FlowStyle::SingleQuote => ScalarType::SingleQuote,
+        }
+    }
+}
+
+#[derive(Eq, PartialEq, Copy, Clone, Debug, Default)]
+#[repr(u8)]
+/// Style of the document
+pub enum YamlStyle {
+    /// Block style of the overall YAML document
+    /// ```yaml
+    /// - a: b
+    ///   c: d
+    /// ```
+    #[default]
+    Block = 1,
+    /// Flow style of the overall YAML document. Roughly corresponds to JSON
+    /// ```yaml
+    /// [a: b, c: d]
+    /// ```
+    Flow = 2,
+    /// Explicit block style where most nodes will be Block and Keys of Maps are in explicit form.
+    /// ```yaml
+    /// - ? a
+    ///   : b
+    ///   ? c
+    ///   : d
+    Explicit = 3,
+}
+
+/// NullFormat represents ways how to format `null`.
+#[derive(Debug, Copy, Clone, Default)]
+pub enum NullFormat {
+    #[default]
+    /// Null that has corresponds to JSON null
+    /// ```yaml
+    /// example: null
+    /// ```
+    JsonNull,
+    /// Null that has a schema built in.
+    /// ```yaml
+    /// example: !!null null
+    /// ```
+    TaggedYaml,
+    /// Null that's just an empty YAML.
+    /// ```yaml
+    /// example: # the value of null key is null.
+    /// ```
+    Plain,
+    /// Null used in Yaml 1.1 i.e.
+    /// ```yaml
+    /// example: ~
+    /// ```
+    OldYaml,
+}
+
+impl NullFormat {
+    #[must_use]
+    pub(crate) fn to_null_string(self) -> Cow<'static, str> {
+        match self {
+            NullFormat::JsonNull => Cow::Borrowed("null"),
+            NullFormat::TaggedYaml => Cow::Borrowed("!!null null"),
+            NullFormat::Plain => Cow::Borrowed(""),
+            NullFormat::OldYaml => Cow::Borrowed("~"),
+        }
     }
 }
