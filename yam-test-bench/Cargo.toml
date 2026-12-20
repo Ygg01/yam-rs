@@ -6,10 +6,10 @@ publish = false
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 [dependencies]
-yam-core = { path = "../yam-core", features = ["comment", "serde"] }
-yam-parser = { path = "../yam-parser", features = ["comment"] }
+yam-core = { version = "0.2.0", features = ["comment", "serde"] }
+yam-parser = { version = "0.1.0", features = ["comment"] }
 criterion = "0.8.1"
-serde = { version = "1.0.228", features = ["derive"] }
+serde = { version = "1.0.230", features = ["derive"] }
 serde_bytes = "0.11.19"
 
 [dev-dependencies]
