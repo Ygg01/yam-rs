@@ -1,3 +1,4 @@
+#![deny(missing_docs)]
 #![cfg_attr(docsrs, feature(doc_cfg))]
 //! YAML 1.2 parser based on [Saphyr-rs](https://docs.rs/saphyr/latest/saphyr/)
 //!
@@ -42,7 +43,7 @@ pub mod prelude;
 pub mod serde;
 
 use crate::node::Yaml;
-use crate::prelude::{ToMut, ToMutStr, YamlFormatter};
+use crate::prelude::{ToMut, ToMutStr, YamFormatter};
 use crate::serde::yaml_node::ser::YamPhantomSerializer;
 use crate::serde::{de, ser};
 
@@ -95,7 +96,7 @@ where
 
 /// Serializable value into a formatted YAML string.
 ///
-/// A [`YamlFormatter`] instance that specifies how
+/// A [`YamFormatter`] instance that specifies how
 /// the structure is serialized. This is specific for YAML because YAML has several correct
 /// representation (e.g. block vs JSON-like flow like format.)
 ///
@@ -104,7 +105,7 @@ where
 ///
 /// # Example
 /// ```rust
-/// use yam_core::prelude::{YamlDocAccess, Yaml, YamlFormatter};
+/// use yam_core::prelude::{YamlDocAccess, Yaml, YamFormatter};
 /// use serde::Serialize;
 ///
 /// use yam_core::to_formatted_string;
@@ -120,13 +121,13 @@ where
 ///     age: 30,
 /// };
 ///
-/// let formatter = YamlFormatter::default();
+/// let formatter = YamFormatter::default();
 /// let yaml_string = to_formatted_string(&person, formatter).unwrap();
 /// println!("{}", yaml_string);
 /// ```
 #[cfg(feature = "serde")]
 #[cfg_attr(docsrs, doc(cfg(feature = "serde")))]
-pub fn to_formatted_string<T>(value: &T, formatter: YamlFormatter) -> Result<String, Error>
+pub fn to_formatted_string<T>(value: &T, formatter: YamFormatter) -> Result<String, Error>
 where
     T: Serialize,
 {
@@ -136,14 +137,14 @@ where
 }
 
 /// Serializes value `T` into a formatted YAML string. Unlike [`to_formatted_string`] it uses the
-/// default [`YamlFormatter`].
+/// default [`YamFormatter`].
 ///
 /// # Errors
 /// Serialization can fail if `T` implementation of `Serialize` decides to fail.
 ///
 /// # Example
 /// ```rust
-/// use yam_core::prelude::{YamlDocAccess, Yaml, YamlFormatter};
+/// use yam_core::prelude::{YamlDocAccess, Yaml, YamFormatter};
 /// use yam_core::to_string;
 ///
 /// use serde::Serialize;
@@ -168,7 +169,7 @@ pub fn to_string<T>(value: &T) -> Result<String, Error>
 where
     T: Serialize,
 {
-    let mut serializer = ser::YamSerializer::with_format(String::new(), YamlFormatter::default());
+    let mut serializer = ser::YamSerializer::with_format(String::new(), YamFormatter::default());
     value.serialize(&mut serializer)?;
     Ok(serializer.writer.into_inner())
 }
@@ -180,7 +181,7 @@ where
 ///
 /// # Example
 /// ```rust
-/// use yam_core::prelude::{YamlDocAccess, Yaml, YamlFormatter};
+/// use yam_core::prelude::{YamlDocAccess, Yaml, YamFormatter};
 /// use serde::Serialize;
 /// use yam_core::to_yaml;
 ///
@@ -212,7 +213,7 @@ where
 ///
 /// # Example
 /// ```rust
-/// use yam_core::prelude::{YamlDocAccess, Yaml, YamlFormatter, YamlEntry};
+/// use yam_core::prelude::{YamlDocAccess, Yaml, YamFormatter, YamlEntry};
 /// use serde::{Deserialize, Serialize};
 /// use yam_core::node::YamlData;
 /// use yam_core::from_yaml;

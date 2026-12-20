@@ -27,6 +27,7 @@ pub enum YamlScalar<'a, FLOAT = f64, INT = i64, STR = Cow<'a, str>> {
 }
 
 impl<F, S, I> YamlScalar<'_, F, S, I> {
+    /// Creates a [`YamlScalar`] with null value.
     #[must_use]
     pub fn null() -> Self {
         YamlScalar::Null(PhantomData)

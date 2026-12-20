@@ -1,3 +1,5 @@
+//! YAML Emitter that converts YAML objects into string
+
 use crate::prelude::{IsEmpty, MappingLike, SequenceLike, ToMutStr, YamlDocAccess, YamlScalar};
 use crate::prelude::{ToMut, YamlData};
 use crate::prelude::{Yaml, YamlEntry};
@@ -8,7 +10,9 @@ use core::fmt::{Error, Write};
 use core::marker::PhantomData;
 use yam_parser::is_valid_literal_block_scalar;
 
-pub struct YamlWriter<W> {
+#[doc(hidden)]
+/// Writer used to write value into wrapped writer, that keeps track of other info
+pub struct YamWriter<W> {
     /// Writer that outputs data
     input: W,
     /// Position from the last newline
@@ -17,7 +21,8 @@ pub struct YamlWriter<W> {
     indentor_len: usize,
 }
 
-impl<W> YamlWriter<W> {
+impl<W> YamWriter<W> {
+    /// Current byte position in
     #[inline]
     pub fn indent_pos(&self) -> usize {
         self.indent_pos
@@ -36,6 +41,7 @@ impl<W> YamlWriter<W> {
     }
 
     #[inline]
+    #[doc(hidden)]
     pub fn indentor_len(&self) -> usize {
         self.indentor_len
     }
@@ -50,7 +56,7 @@ impl<W> YamlWriter<W> {
     }
 }
 
-impl<W: Write> YamlWriter<W> {
+impl<W: Write> YamWriter<W> {
     #[inline]
     /// Writes a document start to the underlying input.
     ///
@@ -275,9 +281,10 @@ impl<W: Write> YamlWriter<W> {
     }
 }
 
+/// Structure used to write a [`YamlData`] into a human-readable serialization.
 #[allow(clippy::module_name_repetitions)]
-pub struct YamlEmitter<'a, W, FP = f64, INT = i64, STR = Cow<'a, str>> {
-    writer: YamlWriter<W>,
+pub struct YamEmitter<'a, W, FP = f64, INT = i64, STR = Cow<'a, str>> {
+    writer: YamWriter<W>,
     compact: bool,
     level: usize,
     multiline_strings: bool,
@@ -288,7 +295,7 @@ pub struct YamlEmitter<'a, W, FP = f64, INT = i64, STR = Cow<'a, str>> {
 pub type EmitResult = Result<(), Error>;
 
 // from serialize::json
-fn escape_str<W: Write>(wr: &mut YamlWriter<W>, v: &str) -> EmitResult {
+fn escape_str<W: Write>(wr: &mut YamWriter<W>, v: &str) -> EmitResult {
     wr.write_ascii("\"")?;
 
     let bytes = v.as_bytes();
@@ -356,7 +363,7 @@ fn escape_str<W: Write>(wr: &mut YamlWriter<W>, v: &str) -> EmitResult {
 }
 
 #[allow(dead_code)]
-impl<'a, W, FP, INT, STR> YamlEmitter<'a, W, FP, INT, STR>
+impl<'a, W, FP, INT, STR> YamEmitter<'a, W, FP, INT, STR>
 where
     FP: Copy + ToMut<f64> + PartialEq,
     INT: Copy + ToMut<i64> + PartialEq,
@@ -365,8 +372,8 @@ where
 {
     /// Create a new emitter serializing into `writer`.
     pub fn new(writer: W) -> Self {
-        YamlEmitter {
-            writer: YamlWriter::new(writer),
+        YamEmitter {
+            writer: YamWriter::new(writer),
             compact: true,
             level: 0,
             multiline_strings: false,
@@ -414,6 +421,9 @@ where
     }
 
     /// Determine if this emitter will emit multiline strings when appropriate.
+    ///
+    /// # Attributes
+    /// Value must be used.
     #[must_use]
     pub fn is_multiline_strings(&self) -> bool {
         self.multiline_strings
@@ -610,9 +620,9 @@ fn is_string_block(s: &str) -> bool {
     s.contains('\n') && is_valid_literal_block_scalar(s)
 }
 
-impl From<String> for YamlEmitter<'_, String, f64, i64> {
+impl From<String> for YamEmitter<'_, String, f64, i64> {
     fn from(value: String) -> Self {
-        YamlEmitter::new(value)
+        YamEmitter::new(value)
     }
 }
 

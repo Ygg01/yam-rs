@@ -82,9 +82,12 @@ where
     }
 }
 
+/// Trait used to provide similar access to sequences in [`YamlDocAccess`].
 pub trait SequenceLike<T>: IsEmpty {
+    /// Inserts the element into the sequence.
     fn push_elem(&mut self, elem: T);
 
+    /// Returns a [`Vec<T>`](Vec) representation of this sequence.
     fn vec(&self) -> &Vec<T>;
 }
 
@@ -101,9 +104,11 @@ where
     }
 }
 
+/// Trait used to provide similar access to mapping in [`YamlDocAccess`].
 pub trait MappingLike<T> {
+    /// Inserts the key, value pair into the mapping.
     fn push_mapping(&mut self, key: T, value: T);
-
+    /// Returns a [`Vec<YamlEntry<T>>`](Vec) representation of this mapping.
     fn entries(&self) -> &Vec<YamlEntry<'_, T>>;
 }
 
@@ -162,6 +167,7 @@ where
         node.get_size()
     }
 
+    /// Consumes this instance to extract the [`Vec`] of `Node`s.
     #[must_use]
     pub fn into_documents(self) -> Vec<Node> {
         self.docs

@@ -1,3 +1,7 @@
+//! Serializes and deserializes structure using Serde.
+//!
+//! Contains serializer and deserializer from string to objects or one of the nodes
+//! provided by the crate.
 pub mod de;
 mod escape_str;
 pub mod ser;
@@ -33,7 +37,7 @@ pub enum NullFormat {
 
 impl NullFormat {
     #[must_use]
-    pub fn to_null_string(self) -> Cow<'static, str> {
+    pub(crate) fn to_null_string(self) -> Cow<'static, str> {
         match self {
             NullFormat::JsonNull => Cow::Borrowed("null"),
             NullFormat::TaggedYaml => Cow::Borrowed("!!null null"),

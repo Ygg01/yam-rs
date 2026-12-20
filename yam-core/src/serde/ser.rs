@@ -1,5 +1,10 @@
-use crate::emitter::YamlWriter;
-use crate::prelude::YamlFormatter;
+//! Module contains the [`YamSerializer`] and helper `enum`s and `struct`s necessary.
+//!
+//! [`YamSerializer`] is used by the Serde integration to convert a struct into
+//! a valid YAML document. Its output is not configurable. For configurable representation
+//! use [`YamEmitter`].
+use crate::emitter::YamWriter;
+use crate::prelude::YamFormatter;
 use crate::serde::escape_str::{CanBeScalar, escape_double_quotes, escape_single_quotes};
 use alloc::string::{String, ToString};
 use alloc::vec::Vec;
@@ -18,6 +23,7 @@ trait YamlWhitespace {
     fn is_last_char_splittable_ws(&self) -> bool;
 }
 
+/// Styles that are usable in YAML flow context.
 #[derive(Debug, Copy, Clone, PartialEq)]
 pub enum FlowStyle {
     /// Unquoted flow strings e.g. `[foo, bar]`
@@ -102,12 +108,14 @@ impl SerializerState {
         )
     }
 }
-
+/// Structure in charge of serializing the YAML and writing it to the source.
+///
+/// On construction the provided [`YamFormatter`] determines how YAML will look like.
 pub struct YamSerializer<W> {
     /// This string starts empty and JSON is appended as values are serialized.
-    pub(crate) writer: YamlWriter<W>,
+    pub(crate) writer: YamWriter<W>,
     /// Pretty configuration option for formatting
-    formatter: YamlFormatter,
+    formatter: YamFormatter,
     /// Serialization states
     serializer_states: Vec<SerializerState>,
     is_scalar: bool,
@@ -343,10 +351,14 @@ where
 }
 
 impl<W> YamSerializer<W> {
+    /// Constructs a YAML formatter with provided `writer` and `formatter`.
+    ///
+    /// Writer determines where the YAML will be serialized into, while the
+    /// [`YamFormatter`] determines how.
     #[inline]
-    pub fn with_format(writer: W, formatter: YamlFormatter) -> Self {
+    pub fn with_format(writer: W, formatter: YamFormatter) -> Self {
         YamSerializer {
-            writer: YamlWriter::new(writer),
+            writer: YamWriter::new(writer),
             formatter,
             is_scalar: false,
             serializer_states: vec![],
@@ -709,10 +721,26 @@ pub enum CompoundState {
 
 #[derive(Eq, PartialEq, Copy, Clone, Debug, Default)]
 #[repr(u8)]
+/// Style of the document
 pub enum YamlStyle {
+    /// Block style of the overall YAML document
+    /// ```yaml
+    /// - a: b
+    ///   c: d
+    /// ```
     #[default]
     Block = 1,
+    /// Flow style of the overall YAML document. Roughly corresponds to JSON
+    /// ```yaml
+    /// [a: b, c: d]
+    /// ```
     Flow = 2,
+    /// Explicit block style where most nodes will be Block and Keys of Maps are in explicit form.
+    /// ```yaml
+    /// - ? a
+    ///   : b
+    ///   ? c
+    ///   : d
     Explicit = 3,
 }
 
@@ -1104,7 +1132,7 @@ where
 
 #[cfg(test)]
 mod test {
-    use crate::prelude::{Span, SpanYam, YamlDocAccess, YamlFormatter};
+    use crate::prelude::{Span, SpanYam, YamlDocAccess, YamFormatter};
     use crate::serde::NullFormat;
     use crate::serde::ser::FlowStyle;
     use crate::to_formatted_string;
@@ -1123,7 +1151,7 @@ mod test {
     #[test]
     fn test_vec_str() {
         let x = vec!["xyz".to_string(), "abc".to_string()];
-        let fmt = YamlFormatter::default();
+        let fmt = YamFormatter::default();
         let result = to_formatted_string(&x, fmt);
 
         assert_eq_strings(result, VEC_EXPECTED);
@@ -1132,23 +1160,23 @@ mod test {
     #[test]
     fn test_null_fmt() {
         let x: Option<i32> = None;
-        let fmt = YamlFormatter::default();
+        let fmt = YamFormatter::default();
         let result = to_formatted_string(&x, fmt);
 
         assert_eq_strings(result, NullFormat::Plain.to_null_string().as_ref());
 
-        let fmt = YamlFormatter::pretty();
+        let fmt = YamFormatter::pretty();
         let result = to_formatted_string(&x, fmt);
 
         assert_eq_strings(result, NullFormat::JsonNull.to_null_string().as_ref());
 
-        let mut fmt = YamlFormatter::default();
+        let mut fmt = YamFormatter::default();
         fmt.set_null_format(NullFormat::OldYaml);
         let result = to_formatted_string(&x, fmt);
 
         assert_eq_strings(result, NullFormat::OldYaml.to_null_string().as_ref());
 
-        let mut fmt = YamlFormatter::default();
+        let mut fmt = YamFormatter::default();
         fmt.set_null_format(NullFormat::TaggedYaml);
         let result = to_formatted_string(&x, fmt);
 
@@ -1164,7 +1192,7 @@ dog""#;
     #[test]
     fn test_multiline_string() {
         let formatter = {
-            let mut x = YamlFormatter::pretty();
+            let mut x = YamFormatter::pretty();
             x.pref_string_length = 10;
             x
         };
@@ -1177,7 +1205,7 @@ dog""#;
         #[derive(Serialize)]
         struct Example;
 
-        let formatter = YamlFormatter::pretty();
+        let formatter = YamFormatter::pretty();
         let result = to_formatted_string(&Example, formatter);
         assert_eq!(result, Ok("{}".to_string()));
     }
@@ -1187,7 +1215,7 @@ dog""#;
         #[derive(Serialize)]
         struct Measurement(u8);
 
-        let formatter = YamlFormatter::pretty();
+        let formatter = YamFormatter::pretty();
         let result = to_formatted_string(&Measurement(0), formatter);
         assert_eq!(result, Ok("0".to_string()));
     }
@@ -1203,7 +1231,7 @@ b: 1"#;
         map.insert(key, value);
         map.insert("b", 1);
 
-        let result = to_formatted_string(&map, YamlFormatter::pretty());
+        let result = to_formatted_string(&map, YamFormatter::pretty());
         assert_eq!(result, Ok(SIMPLE_MAP_EXPECTED.to_string()));
     }
 
@@ -1222,7 +1250,7 @@ string: test"#;
             num: 3,
             string: "test".to_string(),
         };
-        let result = to_formatted_string(&strct, YamlFormatter::pretty());
+        let result = to_formatted_string(&strct, YamFormatter::pretty());
         assert_eq!(result, Ok(SIMPLE_STRUCT_EXPECTED.to_string()));
     }
 
@@ -1234,7 +1262,7 @@ string: test"#;
     #[test]
     fn test_list() {
         let example = vec![2, 3, 4];
-        let result = to_formatted_string(&example, YamlFormatter::pretty());
+        let result = to_formatted_string(&example, YamFormatter::pretty());
         assert_eq!(result, Ok(LIST_EXPECTED.to_string()));
     }
 
@@ -1248,7 +1276,7 @@ string: test"#;
     fn test_nested_list() {
         let example = vec![vec![1u64, 2], vec![3, 4]];
 
-        let result = to_formatted_string(&example, YamlFormatter::pretty());
+        let result = to_formatted_string(&example, YamFormatter::pretty());
         assert_eq!(result, Ok(NESTED_LIST_EXPECTED.to_string()));
     }
 
@@ -1262,14 +1290,14 @@ string: test"#;
         let value = 34u32;
         let map = BTreeMap::from([(key, value)]);
 
-        let result = to_formatted_string(&map, YamlFormatter::pretty());
+        let result = to_formatted_string(&map, YamFormatter::pretty());
         assert_eq!(result, Ok(COMPLEX_KEY_EXPECTED.to_string()));
     }
 
     #[test]
     fn test_cant_be_plain() {
         let str = "@cant_be_plain";
-        let mut style = YamlFormatter::pretty();
+        let mut style = YamFormatter::pretty();
         style.root_preferred_style = ScalarType::Plain;
         style.flow_string_style = FlowStyle::DoubleQuote;
 
@@ -1278,7 +1306,7 @@ string: test"#;
         assert_eq!(result.unwrap(), "\"@cant_be_plain\"");
 
         let str = "@cant_be_plain";
-        let mut style = YamlFormatter::pretty();
+        let mut style = YamFormatter::pretty();
         style.root_preferred_style = ScalarType::Plain;
         style.flow_string_style = FlowStyle::SingleQuote;
 
@@ -1302,7 +1330,7 @@ block of text !!!"#;
     #[test]
     fn test_blocks_text() {
         let str = "block of text !!!";
-        let mut style = YamlFormatter::pretty();
+        let mut style = YamFormatter::pretty();
         style.root_preferred_style = ScalarType::Folded;
 
         let result = to_formatted_string(&str, style);
@@ -1310,7 +1338,7 @@ block of text !!!"#;
         assert_eq!(result.unwrap(), FOLD_EXPECTED_1);
 
         let str = "block of text !!!\n";
-        let mut style = YamlFormatter::pretty();
+        let mut style = YamFormatter::pretty();
         style.root_preferred_style = ScalarType::Folded;
 
         let result = to_formatted_string(&str, style);
@@ -1318,7 +1346,7 @@ block of text !!!"#;
         assert_eq!(result.unwrap(), FOLD_EXPECTED_2);
 
         let str = "block of text !!!";
-        let mut style = YamlFormatter::pretty();
+        let mut style = YamFormatter::pretty();
         style.root_preferred_style = ScalarType::Literal;
 
         let result = to_formatted_string(&str, style);
@@ -1326,7 +1354,7 @@ block of text !!!"#;
         assert_eq!(result.unwrap(), LIT_EXPECTED_1);
 
         let str = "block of text !!!\n";
-        let mut style = YamlFormatter::pretty();
+        let mut style = YamFormatter::pretty();
         style.root_preferred_style = ScalarType::Literal;
 
         let result = to_formatted_string(&str, style);
@@ -1342,11 +1370,11 @@ block of text !!!"#;
             Char(char),
         }
 
-        let style = YamlFormatter::default();
+        let style = YamFormatter::default();
         let result = to_formatted_string(&Example::Bool((true, false)), style);
         assert_eq!(result.unwrap(), "{ Bool: [ true, false ] }");
 
-        let style = YamlFormatter::default();
+        let style = YamFormatter::default();
         let result = to_formatted_string(&Example::Char('b'), style);
         assert_eq!(result.unwrap(), r#"{ Char: "b" }"#);
     }
@@ -1356,7 +1384,7 @@ block of text !!!"#;
 
     #[test]
     fn test_tuple_struct() {
-        let style = YamlFormatter::pretty();
+        let style = YamFormatter::pretty();
         let result = to_formatted_string(&Rgb(0, 2, 4), style);
         assert!(result.is_ok());
         assert_eq!(result.unwrap(), "[ 0, 2, 4 ]");
@@ -1365,21 +1393,21 @@ block of text !!!"#;
     #[test]
     fn test_single_line_str() {
         let string = "AAA";
-        let mut style = YamlFormatter::pretty();
+        let mut style = YamFormatter::pretty();
         style.root_preferred_style = ScalarType::Plain;
         style.compact_strings = true;
         let result = to_formatted_string(&string, style);
         assert!(result.is_ok());
         assert_eq!(result.unwrap(), "AAA");
 
-        let mut style = YamlFormatter::pretty();
+        let mut style = YamFormatter::pretty();
         style.root_preferred_style = ScalarType::DoubleQuote;
         style.compact_strings = true;
         let result = to_formatted_string(&string, style);
         assert!(result.is_ok());
         assert_eq!(result.unwrap(), "\"AAA\"");
 
-        let mut style = YamlFormatter::pretty();
+        let mut style = YamFormatter::pretty();
         style.root_preferred_style = ScalarType::SingleQuote;
         style.compact_strings = true;
         let result = to_formatted_string(&string, style);
