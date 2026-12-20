@@ -4,8 +4,8 @@ use yam_core::prelude::*;
 
 fn main() {
     let yaml_str = "{a: b, c: d}";
-
-    if let Ok(yaml) = Yaml::load_single(yaml_str) {
+    let mut loader = YamLoader::<Yaml>::configure_alias_max(2);
+    if let Ok(yaml) = loader.load_single(yaml_str) {
         let b = &yaml["a"];
         let d = &yaml["c"];
         assert_eq!(b, &"b");

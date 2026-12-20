@@ -55,4 +55,7 @@ name = "simple_loader"
 [[example]]
 name = "simple_emitter"
 
+[[example]]
+name = "simple_yaml"
+
 
