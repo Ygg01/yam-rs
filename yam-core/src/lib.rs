@@ -1,4 +1,4 @@
-#![cfg_attr(docsrs, feature(doc_auto_cfg))]
+#![cfg_attr(docsrs, feature(doc_cfg))]
 //! YAML 1.2 parser based on [Saphyr-rs](https://docs.rs/saphyr/latest/saphyr/)
 //!
 //! # Usage
@@ -38,6 +38,7 @@ pub mod node;
 pub mod prelude;
 
 #[cfg(feature = "serde")]
+#[cfg_attr(docsrs, doc(cfg(feature = "serde")))]
 pub mod serde;
 
 use crate::node::Yaml;
@@ -81,6 +82,7 @@ use crate::serde::{de, ser};
 /// }
 /// ```
 #[cfg(feature = "serde")]
+#[cfg_attr(docsrs, doc(cfg(feature = "serde")))]
 pub fn from_str<'a, T>(input: &'a str) -> Result<T, YamErr>
 where
     T: Deserialize<'a>,
@@ -123,6 +125,7 @@ where
 /// println!("{}", yaml_string);
 /// ```
 #[cfg(feature = "serde")]
+#[cfg_attr(docsrs, doc(cfg(feature = "serde")))]
 pub fn to_formatted_string<T>(value: &T, formatter: YamlFormatter) -> Result<String, Error>
 where
     T: Serialize,
@@ -160,6 +163,7 @@ where
 /// println!("{}", yaml_string);
 /// ```
 #[cfg(feature = "serde")]
+#[cfg_attr(docsrs, doc(cfg(feature = "serde")))]
 pub fn to_string<T>(value: &T) -> Result<String, Error>
 where
     T: Serialize,
@@ -190,6 +194,7 @@ where
 /// let yaml_string : Yaml = to_yaml(&person).unwrap();
 /// ```
 #[cfg(feature = "serde")]
+#[cfg_attr(docsrs, doc(cfg(feature = "serde")))]
 pub fn to_yaml<'de, T, F, I, S>(value: T) -> Result<Yaml<'de, F, I, S>, Error>
 where
     T: Serialize,
@@ -225,6 +230,7 @@ where
 /// let person : Person = from_yaml(yaml).unwrap();
 /// ```
 #[cfg(feature = "serde")]
+#[cfg_attr(docsrs, doc(cfg(feature = "serde")))]
 pub fn from_yaml<'de, T, F, I, S>(value: Yaml<'de, F, I, S>) -> Result<T, YamErr>
 where
     T: Deserialize<'de>,

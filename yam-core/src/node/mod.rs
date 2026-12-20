@@ -17,7 +17,7 @@ pub(crate) mod yaml_data;
 /// # Params:
 /// - `$from` - Type used to convert from.
 /// - `$to` - Ident of type to which it `From<$from> for` applies.
-/// - `method` - Ident (name) of a method from `YamDocAccess` that provides access to underlying type
+/// - `method` - Ident (name) of a method from `YamlDocAccess` that provides access to underlying type
 ///   otherwise it doesn't use any conversion.
 macro_rules! impl_from_conv {
     (from $from:ident $($from_method:ident [$($ty:ty),*])*) => {
@@ -53,7 +53,7 @@ macro_rules! impl_from_conv {
 ///
 /// # Params:
 /// - `$to` - Ident of type for which the [`PartialEq`] is implemented.
-/// - `$as_method` - Ident (name) of a method from [`YamDocAccess`] that provides access to underlying type
+/// - `$as_method` - Ident (name) of a method from `YamlDocAccess` that provides access to underlying type
 ///   otherwise it doesn't use any conversion.
 /// - `$num` - Type to which the `$ty` is being expanded for comparison.
 /// - `$ty`- Type(s) which are being compared to `$to`.
