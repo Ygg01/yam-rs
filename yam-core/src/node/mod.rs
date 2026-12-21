@@ -11,6 +11,7 @@ pub(crate) mod yaml;
 pub(crate) mod yaml_data;
 
 #[macro_export]
+#[doc(hidden)]
 /// Macro for fast implementation [`From`] generation
 /// Ensures all types have easy to access conversion.
 ///
@@ -48,6 +49,7 @@ macro_rules! impl_from_conv {
     };
 }
 #[macro_export]
+#[doc(hidden)]
 /// Macro for fast implementation [`PartialEq`] generation
 /// Ensures all types have easy to access conversion.
 ///
