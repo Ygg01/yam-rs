@@ -1,6 +1,108 @@
 #![deny(missing_docs)]
 #![cfg_attr(docsrs, feature(doc_cfg))]
-//! YAML 1.2 parser based on [Saphyr-rs](https://docs.rs/saphyr/latest/saphyr/)
+//! # Yam Core
+//! `yam-core` is the integration for the [Saphyr-rs](https://docs.rs/saphyr/latest/saphyr/) derived parser
+//! that brings with it goodies like Serde integration and various YAML nodes.
+//!
+//! YAML is frequently used open-standard format that is meant to be easily readable
+//! and editable by humans - making it very popular for configuration files.
+//! It consists of scalar values, lists or maps and looks like this:
+//!
+//! ```yaml
+//! message: "Hello World"
+//! frobnication: 3.02
+//! frobnication_curve: [2, 11, 13]
+//! tuning: true
+//! ```
+//!
+//! This crate allows you to deal with YAML in few ways.
+//! - *Strongly typed Rust structure.* You have a Rust structure to which the YAML should correspond to,
+//!   more or less.
+//! - *Loosely typed definition.* You need to check YAML data for validity before conversion it. Or the
+//!   structure is not known at compile time. Alternatively you need to fix the YAML data before proper conversion.
+//!
+//! ## Strongly typed data
+//!
+//! This should be the default usage when possible. To use it, just ensure your input YAML string corresponds
+//! to your structure.
+//!
+//! ```rust
+//! use yam_core::from_str;
+//! use serde::{Serialize, Deserialize};
+//!
+//! #[derive(Serialize, Deserialize)]
+//! pub struct Person {
+//!     pub name: String,
+//! }
+//!
+//! let peep : Person = from_str("name: Alice").expect("Expected valid YAML");
+//! assert_eq!(peep.name, "Alice");
+//! ```
+//!
+//! By invoking the `yam_core::from_str` on a string, the deserializer will try to convert the found
+//! YAML structure directly into any type that implements Serde's `Deserialize` (like `Vec`, `HashMap`
+//! and any `enum`/`struct` annotated with `#[derive(Deserialize)]`).
+//!
+//! ## Operating on untyped data
+//!
+//! You can also opt into working with untyped data. Currently supported is `Yaml` node is a
+//! mix of owned and borrowed data `Yaml` node is an enum made of:
+//! ```ignore
+//!
+//! enum Yaml {
+//!     BadValue, // error
+//!     Scalar(YamlScalar), // one of string, double, integer, boolean or null
+//!     Sequence(Vec<Yaml>), // list of other YAML nodes
+//!     Mapping(Vec<{key: Yaml, value: Yaml}>), // mapping of key to values
+//!     Tagged(Option<Tag>, Box<Yaml>), // For the few nodes that have a Tag
+//! }
+//! ```
+//!
+//! To convert a string with a Yaml node, you must call into `yam_core::from_str` on a node that
+//! implements `Serialize`.
+//!
+//! ```rust
+//! use yam_core::prelude::Yaml;
+//!
+//! let val : Yaml = yam_core::from_str("rgb: [244, 33, 3]").unwrap();
+//! assert_eq!(val["rgb"][0], 244);
+//! assert_eq!(val["rgb"][1], 33);
+//! assert_eq!(val["rgb"][3], 3);
+//! ```
+//! Once you have the `Yaml` node you can use indexes to borrow a value. YAML sequences can only be indexed
+//! by an integer, while YAML mapping could be indexed by any YAML node. Currently only string and
+//! integer indices are allowed in mapping. Integer indices work, because by default map is stored
+//! as a vector of entries (i.e. key-value pairs).
+//!
+//! # Creating YAML from structures
+//!
+//! A YAML from a structure you pass a reference implementing `Serialize`
+//! into `yam_core::to_string`.
+//!
+//! ```rust
+//! use serde::{Deserialize, Serialize};
+//! use std::fmt::Error;
+//! use yam_core::to_string;
+//!
+//! #[derive(Serialize, Deserialize)]
+//! struct Address {
+//!     street: String,
+//!     city: String,
+//! }
+//!
+//!
+//! fn main() -> Result<(), Error> {
+//!     let string = to_string(&Address {
+//!         street: "1st Street".to_string(),
+//!         city: "Neo York".to_string(),
+//!     })?;
+//!     println!("{string}");
+//!     Ok(())
+//! }
+//! ```
+//!
+//! This will try to format YAML as plainly as possible. If you need a specific formatting for YAML
+//! you might need to use `yam_core::to_formatted_string`.
 //!
 //! # Usage
 //! To add [yam-core](https://github.com/Ygg01/yam-rs) to your project’s `Cargo.toml`:
@@ -9,20 +111,15 @@
 //! cargo add yam-core
 //! ```
 //!
-//! # Minimal examples
-//! ```rust
-//! use yam_core::prelude::{Yaml, YamLoader};
+//! # Serde integration
+//! By default the crate is integrated with [`serde_core`](https://docs.rs/serde_core/latest/serde_core/) the `no_std` version of [`serde`](https://docs.rs/serde/latest/serde/).
+//! If you don't need serde integration but want to load/emit YAML ensure your `Cargo.toml` turns them off:
 //!
-//! let docs = Yaml::load_single("[1, 2]").expect("Valid YAML document");
-//! let val = &docs[0];
-//! assert_eq!(val, &Yaml::from(1));
+//! ```toml
+//! [dependencies]
+//! yam-core = { version = "0.3.0", default-features = false, features = [] }
 //! ```
 //!
-//! # YAML Object types
-//!
-//! This crate comes with multiple types of YAML representations:
-//! - [`Yaml`]: The default YAML object which borrows from the input.
-//! - [`SpanYam`](prelude::SpanYam): The version of [`Yaml`] which borrows its data and includes [`prelude::Span`] information.
 #![no_std]
 extern crate alloc;
 extern crate core;

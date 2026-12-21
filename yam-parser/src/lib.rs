@@ -2,7 +2,7 @@
 //! YAML 1.2 parser based on [Saphyr-rs](https://docs.rs/saphyr/latest/saphyr/)
 //!
 //! # Usage
-//! To add [yam-rs](https://github.com/Ygg01/yam-rs) to your project’s `Cargo.toml`:
+//! To add [yam-parser](https://docs.rs/yam-parser/latest/yam_parser/) to your project’s `Cargo.toml`:
 //!
 //! ```sh
 //! cargo add yam-parser

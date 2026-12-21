@@ -13,6 +13,8 @@ license = "LGPL-3.0-only"
 readme = "../README.md"
 authors = [
     "Ygg01 <y.laughing.man.y@gmail.com>",
+    # Saphyr-rs contributions
+    "Ethiraric <ethiraric@gmail.com>",
 ]
 
 ### Sets up so docs emit features
