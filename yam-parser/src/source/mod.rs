@@ -1,3 +1,4 @@
+//! Contains traits necessary to abstract over an input method.
 pub(crate) mod byte_buf;
 pub(crate) mod in_mem;
 

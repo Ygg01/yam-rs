@@ -1,3 +1,4 @@
+#![deny(missing_docs)]
 //! YAML 1.2 parser based on [Saphyr-rs](https://docs.rs/saphyr/latest/saphyr/)
 //!
 //! # Usage
@@ -115,21 +116,22 @@ pub enum ErrorCode {
     ///
     /// `ScannerErr` includes information about the location of the error and a
     /// description of what went wrong.
-    ///
-    /// # Fields
-    /// - `mark: Marker`
-    ///   Indicates the location or position in the scanned input where the error occurred.
-    ///   This provides context for debugging or fixing the issue by pointing out where
-    ///   the problem lies.
-    ///
-    /// - `info: String`
-    ///   A description or message detailing the nature of the error. This provides a human-readable
-    ///   explanation of what caused the error, aiding in understanding and resolving the issue.
-    ScannerErr { mark: Marker, info: String },
+    ScannerErr {
+        /// Indicates the location or position in the scanned input where the error occurred.
+        /// This provides context for debugging or fixing the issue by pointing out where
+        /// the problem lies.
+        mark: Marker,
+        /// A description or message detailing the nature of the error. This provides a human-readable
+        /// explanation of what caused the error, aiding in understanding and resolving the issue.
+        info: String,
+    },
     /// Expected a document but found none.
     NoDocument,
+    /// Expected to find an event but found another event instead.
     UnExpectedEvent {
+        /// Event that was expected to be found.
         expected: &'static str,
+        /// Event that was actually found.
         found: &'static str,
     },
     /// Custom error for Serde custom message
@@ -251,11 +253,13 @@ impl Display for Span {
 }
 
 impl Span {
+    /// Creates a new Span from `start` and `end` [`Marker`].
     #[must_use]
     pub fn new(start: Marker, end: Marker) -> Self {
         Span { start, end }
     }
 
+    /// Creates a span that `start` and `end` on the same [`Marker`].
     #[must_use]
     pub fn empty(mark: Marker) -> Self {
         Span {

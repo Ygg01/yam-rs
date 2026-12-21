@@ -1,3 +1,4 @@
+//! Provide base64 encode/decoding for serializing `[u8]` with `serde_bytes`.
 use alloc::string::String;
 use alloc::vec::Vec;
 use core::fmt::{Display, Formatter};
@@ -8,7 +9,9 @@ const BASE64_CHARSET: &[u8; 64] =
 /// Error while decoding base64
 #[derive(Debug, PartialEq, Clone)]
 pub enum DecodeError {
+    /// Invalid byte error
     InvalidByte(u8),
+    /// Invalid length error
     InvalidLength(usize),
 }
 
