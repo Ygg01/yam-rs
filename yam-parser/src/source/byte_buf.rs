@@ -65,6 +65,7 @@ impl<T: Iterator<Item = u8>> BufBytesSource<T> {
 
 #[allow(dead_code)]
 impl<'a> BufBytesSource<Copied<Iter<'a, u8>>> {
+    /// Creates a new [`BufBytesSource`] from bytes array.
     #[must_use]
     pub fn new_from_bytes(input: &'a [u8]) -> Self {
         let mut x = Self {
@@ -77,6 +78,7 @@ impl<'a> BufBytesSource<Copied<Iter<'a, u8>>> {
         x
     }
 
+    /// Creates a new [`BufBytesSource`] from string.
     #[must_use]
     pub fn new(input: &'a str) -> Self {
         Self::new_from_bytes(input.as_bytes())

@@ -1,3 +1,5 @@
+//! Deserialization implementation used in serde. Contains [`YamIterDeserializer`] and implementation
+//! necessary for serde integration.
 use crate::prelude::YamlScalar;
 pub(crate) use crate::{ErrorImpl, YamErr};
 use alloc::borrow::Cow;
@@ -14,7 +16,8 @@ use yam_parser::binary::DecodeError;
 use yam_parser::source::{InMemSource, Source};
 use yam_parser::{ErrorCode, ScalarValue, Span, YamEvent, YamParserIter, binary};
 
-pub(crate) struct YamIterDeserializer<'de, R>
+/// Struct used to Deserialize [`Source`] input into a serde [`Deserializer`](de::Deserializer).
+pub struct YamIterDeserializer<'de, R>
 where
     R: Source,
 {
@@ -24,6 +27,7 @@ where
 }
 
 impl<'a> YamIterDeserializer<'a, InMemSource<'a>> {
+    /// Constructs a new Deserializer from string input.
     pub fn new(source: &'a str) -> Self {
         YamIterDeserializer {
             yaml_iter: YamParserIter::new(InMemSource::new(source)),

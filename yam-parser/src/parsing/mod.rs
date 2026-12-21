@@ -1,5 +1,4 @@
 //! Module dealing with parsing YAML documents into a series of events.
-//!
 pub(crate) mod char_utils;
 mod parser;
 pub mod parser_iter;

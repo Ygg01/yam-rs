@@ -52,7 +52,9 @@ use yam_parser::ErrorCode;
 /// original source locations.
 #[derive(PartialEq, Debug)]
 pub struct SpanYam<'a, FP = f64, INT = i64, STR = Cow<'a, str>> {
+    /// [`Span`] info for the `yaml` field.
     pub span: Span,
+    /// What YAML data does the wrapper contain.
     pub yaml: YamlData<'a, SpanYam<'a, FP, INT, STR>, FP, INT, STR>,
 }
 
@@ -60,19 +62,10 @@ impl<'a> SpanYam<'a> {
     ///
     /// Loads a vector of YAML document from the given input string.
     ///
-    /// # Type Parameters
-    /// - `S`: A type that can be converted into a string slice (`&str`)
-    ///   using the `AsRef<str>` trait, typically `String` or `&str`.
+    /// Input must be a type that implements [`AsRef`] for str.
     ///
-    /// # Parameters
-    /// - `input`: The YAML input as a string-like object. This is the source from
-    ///   which the function attempts to parse a single YAML document.
-    ///
-    /// # Returns
-    /// - `Ok(Node)`: On success, returns the first YAML document (`Node`) parsed from the input string.
-    /// - `Err(YamlError)`: Returns an error if:
-    ///   - The input is invalid or cannot be parsed due to syntax or structural issues.
-    ///   - No YAML document is found within the input (`YamlError::NoDocument`).
+    /// Returns a vector of parsed [`SpanYam`] if loading was successful, or
+    /// returns an error.
     ///
     /// # Errors
     /// - `YamlError::NoDocument`: Returned if no valid YAML documents are found in the input.
@@ -105,19 +98,10 @@ impl<'a> SpanYam<'a> {
     ///
     /// Loads a single YAML document from the given input string.
     ///
-    /// # Type Parameters
-    /// - `S`: A type that can be converted into a string slice (`&str`)
-    ///   using the `AsRef<str>` trait, typically `String` or `&str`.
+    /// Input must be a type that implements [`AsRef`] for str.
     ///
-    /// # Parameters
-    /// - `input`: The YAML input as a string-like object. This is the source from
-    ///   which the function attempts to parse a single YAML document.
-    ///
-    /// # Returns
-    /// - `Ok(Node)`: On success, returns the first YAML document (`Node`) parsed from the input string.
-    /// - `Err(YamlError)`: Returns an error if:
-    ///   - The input is invalid or cannot be parsed due to syntax or structural issues.
-    ///   - No YAML document is found within the input (`YamlError::NoDocument`).
+    /// Returns a vector of parsed [`SpanYam`] if loading was successful, or
+    /// returns an error.
     ///
     /// # Errors
     /// - `YamlError::NoDocument`: Returned if no valid YAML documents are found in the input.

@@ -13,16 +13,26 @@ enum State {
     EndDocument,
 }
 
+/// Events encountered during
 #[derive(Debug, Clone, PartialEq)]
 pub enum YamEvent<'de> {
+    /// Document start
     DocStart,
+    /// Document End
     DocEnd,
+    /// Stream End
     StreamEnd,
+    /// Alias with `anchor_id`
     Alias(usize),
+    /// Scalar value
     Scalar(ScalarValue<'de>),
+    /// Sequence start with an anchor_id, and an optional [`Tag`].
     SeqStart(usize, Option<Cow<'de, Tag>>),
+    /// Sequence end
     SeqEnd,
+    /// Mapping start with an anchor_id, and an optional [`Tag`].
     MapStart(usize, Option<Cow<'de, Tag>>),
+    /// Mapping end
     MapEnd,
 }
 
@@ -50,7 +60,7 @@ impl YamEvent<'_> {
         }
     }
 }
-
+/// [`YamParserIter`] is an iterator over a [`YamParser`] instance
 pub struct YamParserIter<'de, R: Source> {
     parser: YamParser<'de, R>,
     state: State,
@@ -58,6 +68,7 @@ pub struct YamParserIter<'de, R: Source> {
 }
 
 impl<'a> YamParserIter<'a, InMemSource<'a>> {
+    /// Create a [`YamParserIter`] in-memory from a [`AsRef<str>`](AsRef).
     pub fn from_str_ref<S: AsRef<str>>(input: &'a S) -> Self {
         Self::new(InMemSource::new(input.as_ref()))
     }
@@ -67,6 +78,7 @@ impl<R> YamParserIter<'_, R>
 where
     R: Source,
 {
+    /// Create a new [`YamParserIter`] from a [`Source`].
     pub fn new(input: R) -> Self {
         Self {
             parser: YamParser::new(input),

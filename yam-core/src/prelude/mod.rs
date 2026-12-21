@@ -1,5 +1,5 @@
 //! Use `yam_core::prelude::*` to import common components and traits.
-pub use crate::emitter::YamlEmitter;
+pub use crate::emitter::YamEmitter;
 pub use crate::node::YamlScalar;
 pub use crate::node::span::SpanYam;
 pub use crate::node::yaml::Yaml;
@@ -13,13 +13,10 @@ use core::marker::PhantomData;
 pub use loader::MappingLike;
 pub use loader::SequenceLike;
 pub use loader::YamLoader;
-#[cfg(feature = "serde")]
-pub use serde::YamlFormatter;
 
 mod loader;
-#[cfg(feature = "serde")]
-mod serde;
 
+use yam_parser::ScalarType;
 pub use yam_parser::{Marker, Span, Tag};
 
 ///
@@ -52,9 +49,15 @@ pub enum NodeType {
     Sequence,
 }
 
+/// Error encountered when invoking [`as_mapping`](YamlDocAccess::as_mapping) or similar methods
+/// on a node that isn't appropriate.
 #[derive(Copy, Clone, PartialEq, Debug)]
 pub enum YamlAccessError {
+    /// Raised when calling methods like [`as_mapping_mut`](YamlDocAccess::as_mapping_mut) on a node that
+    /// isn't mapping e.g. a null node or a sequence.
     ExpectedMapping,
+    /// Raised when calling methods like [`as_sequence`](YamlDocAccess::as_sequence) on a node that
+    /// isn't mapping e.g. a null node or a sequence.
     ExpectedSequence,
 }
 
@@ -782,17 +785,26 @@ impl<T: Clone> YamlEntry<'_, T> {
     }
 }
 
+/// Trait shared by collection to determine if the container is empty.
 pub trait IsEmpty: Clone {
+    /// Returns `true` if the collection is empty. `false` otherwise.
     fn is_collection_empty(&self) -> bool;
 }
 
+/// Trait used to ensure same API access in [`YamlDocAccess`] for various
+/// string representations.
 pub trait ToMutStr<'a> {
+    /// Returns current representation as a mutable [`str`] value
     fn as_mut_str(&mut self) -> &mut str;
+    /// Returns current representation as an immutable [`str`] value
     fn as_str(&self) -> &str;
+    /// Converts `input` that implements `Into<String>` into this.
     fn from_string(input: impl Into<String>) -> Self;
+    /// Converts a borrowed [`&str`] into this.
     fn from_str(input: &'a str) -> Self;
+    /// Converts current representation into a growable [`String`]
     fn into_string(self) -> String;
-
+    /// Converts current representation into a Copy On Write value.
     fn into_cow(self) -> Cow<'a, str>;
 }
 
@@ -876,13 +888,16 @@ where
     }
 }
 
+/// Trait used to handle integer and float conversions in [`YamlDocAccess`].
 pub trait ToMut<T>
 where
     T: Copy,
 {
+    /// Converts this representation into a mutable instance.
     fn as_mut_val(&mut self) -> &mut T;
+    /// Converts this representation into an owned instance.
     fn as_owned(&self) -> T;
-
+    /// Turns this representation into an instance.
     fn into_owned(input: T) -> Self;
 }
 
@@ -917,5 +932,187 @@ impl ToMut<f64> for f64 {
     #[inline]
     fn into_owned(input: f64) -> Self {
         input
+    }
+}
+
+/// Structure for formatting `YamSerializer` into string
+#[derive(Debug, PartialEq)]
+pub struct YamFormatter {
+    /// Limit depth
+    ///
+    /// Once reached the doc will default for `flow`.
+    pub block_depth_limit: u32,
+
+    /// Preferred string length
+    ///
+    /// Once exceeded the doc will turn into multi-line string.
+    pub pref_string_length: u32,
+
+    /// Preferred indent length
+    indent_len: u32,
+
+    /// How to format null
+    pub(crate) null_format: Cow<'static, str>,
+
+    /// How to format a string in block style
+    pub block_preferred_style: ScalarType,
+
+    /// How to format a string in a root
+    pub root_preferred_style: ScalarType,
+
+    /// How to format a string in block style
+    pub flow_string_style: FlowStyle,
+
+    /// How to format the string keys in maps.
+    pub key_preferred_style: ScalarType,
+
+    /// Whether to prefer string to fit in a single line
+    pub compact_strings: bool,
+
+    /// What is the default style for the Root element
+    pub root_style: YamlStyle,
+}
+
+impl Default for YamFormatter {
+    fn default() -> Self {
+        Self {
+            block_depth_limit: 0,
+            pref_string_length: 80,
+            indent_len: 2,
+            null_format: Cow::Borrowed(""),
+            block_preferred_style: ScalarType::Plain,
+            root_preferred_style: ScalarType::DoubleQuote,
+            flow_string_style: FlowStyle::DoubleQuote,
+            key_preferred_style: ScalarType::Plain,
+            compact_strings: false,
+            root_style: YamlStyle::default(),
+        }
+    }
+}
+impl YamFormatter {
+    #[must_use]
+    /// Returns the pretty YAML formatting that looks like standard
+    /// YAML documents.
+    pub fn pretty() -> Self {
+        Self {
+            block_depth_limit: 10,
+            pref_string_length: 80,
+            indent_len: 2,
+            null_format: Cow::Borrowed("null"),
+            block_preferred_style: ScalarType::Plain,
+            root_preferred_style: ScalarType::DoubleQuote,
+            flow_string_style: FlowStyle::DoubleQuote,
+            key_preferred_style: ScalarType::Plain,
+            compact_strings: false,
+            root_style: YamlStyle::default(),
+        }
+    }
+
+    #[must_use]
+    /// Returns the pretty YAML formatting that looks like standard
+    /// a JSON-like documents. It will still serialize tags and aliases.
+    pub fn json() -> Self {
+        Self {
+            block_depth_limit: 0,
+            pref_string_length: 80,
+            indent_len: 2,
+            null_format: Cow::Borrowed("null"),
+            block_preferred_style: ScalarType::DoubleQuote,
+            root_preferred_style: ScalarType::DoubleQuote,
+            flow_string_style: FlowStyle::DoubleQuote,
+            key_preferred_style: ScalarType::DoubleQuote,
+            compact_strings: true,
+            root_style: YamlStyle::Flow,
+        }
+    }
+
+    /// Chooses how the null will be formatted.
+    #[inline]
+    pub fn set_null_format(&mut self, fmt: NullFormat) {
+        self.null_format = fmt.to_null_string();
+    }
+}
+
+/// Styles that are usable in YAML flow context.
+#[derive(Debug, Copy, Clone, PartialEq)]
+pub enum FlowStyle {
+    /// Unquoted flow strings e.g. `[foo, bar]`
+    Plain,
+    /// Double-quoted flow strings e.g. `["foo", "bar"]`. Default for JSON.
+    DoubleQuote,
+    /// Single-quoted flow strings e.g. `['foo', 'bar']`.
+    SingleQuote,
+}
+
+impl FlowStyle {
+    pub(crate) fn to_scalar_type(self) -> ScalarType {
+        match self {
+            FlowStyle::Plain => ScalarType::Plain,
+            FlowStyle::DoubleQuote => ScalarType::DoubleQuote,
+            FlowStyle::SingleQuote => ScalarType::SingleQuote,
+        }
+    }
+}
+
+#[derive(Eq, PartialEq, Copy, Clone, Debug, Default)]
+#[repr(u8)]
+/// Style of the document
+pub enum YamlStyle {
+    /// Block style of the overall YAML document
+    /// ```yaml
+    /// - a: b
+    ///   c: d
+    /// ```
+    #[default]
+    Block = 1,
+    /// Flow style of the overall YAML document. Roughly corresponds to JSON
+    /// ```yaml
+    /// [a: b, c: d]
+    /// ```
+    Flow = 2,
+    /// Explicit block style where most nodes will be Block and Keys of Maps are in explicit form.
+    /// ```yaml
+    /// - ? a
+    ///   : b
+    ///   ? c
+    ///   : d
+    Explicit = 3,
+}
+
+/// NullFormat represents ways how to format `null`.
+#[derive(Debug, Copy, Clone, Default)]
+pub enum NullFormat {
+    #[default]
+    /// Null that has corresponds to JSON null
+    /// ```yaml
+    /// example: null
+    /// ```
+    JsonNull,
+    /// Null that has a schema built in.
+    /// ```yaml
+    /// example: !!null null
+    /// ```
+    TaggedYaml,
+    /// Null that's just an empty YAML.
+    /// ```yaml
+    /// example: # the value of null key is null.
+    /// ```
+    Plain,
+    /// Null used in Yaml 1.1 i.e.
+    /// ```yaml
+    /// example: ~
+    /// ```
+    OldYaml,
+}
+
+impl NullFormat {
+    #[must_use]
+    pub(crate) fn to_null_string(self) -> Cow<'static, str> {
+        match self {
+            NullFormat::JsonNull => Cow::Borrowed("null"),
+            NullFormat::TaggedYaml => Cow::Borrowed("!!null null"),
+            NullFormat::Plain => Cow::Borrowed(""),
+            NullFormat::OldYaml => Cow::Borrowed("~"),
+        }
     }
 }

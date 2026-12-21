@@ -1644,6 +1644,7 @@ impl<'input, T: Source> Iterator for YamParser<'input, T> {
 }
 
 impl<'input> YamParser<'input, InMemSource<'input>> {
+    /// Creates a parser using [`InMemSource`] from input string.
     #[must_use]
     pub fn new_from_str(input: &'input str) -> Self {
         YamParser::new(InMemSource::new(input))
@@ -1651,6 +1652,7 @@ impl<'input> YamParser<'input, InMemSource<'input>> {
 }
 
 impl<'input> YamParser<'input, BufferedBytesSourceIter<'input>> {
+    /// Creates a parser using [`BufBytesSource`] from input string.
     #[must_use]
     pub fn new_from_bytes(input: &'input str) -> Self {
         YamParser::new(BufBytesSource::new_from_bytes(input.as_bytes()))

@@ -149,7 +149,7 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md)
 # Credits
 
 This crate takes a lot of code from saphyr-rs. So many thanks to Ethiarc and ChenYuheng for their work on saphyr-rs.
-They are mentioned under [License folder](./.license).
+They are mentioned under [License folder](yam-parser/.license).
 
 # License
 

@@ -1,3 +1,4 @@
+//! Contains traits necessary to abstract over an input method.
 pub(crate) mod byte_buf;
 pub(crate) mod in_mem;
 
@@ -26,32 +27,31 @@ pub use in_mem::InMemSource;
 ///
 /// # Methods
 /// ## Peeking
-/// - `peekz(n: usize) -> u8`: Returns the byte at an arbitrary position `n` from the current position.
-/// - `peek_unsafe(n: usize) -> u8`: Unsafely retrieves the byte at an arbitrary position `n` from the current position. Must be handled carefully to avoid memory safety issues.
-/// - `peek_checked(n: usize) -> Option<u8>`: Retrieves the byte at position `n` if it exists, otherwise returns `None`.
-/// - `peek_char() -> char`: Returns the next character from the source.
+/// - [`peekz(n: usize) -> u8`](Source::peekz): Returns the byte at an arbitrary position `n` from the current position.
+/// - [`peek_unsafe(n: usize) -> u8`](Source::peek_unsafe): Unsafely retrieves the byte at an arbitrary position `n` from the current position. Must be handled carefully to avoid memory safety issues.
+/// - [`peek_checked(n: usize) -> Option<u8>`](Source::peek_checked): Retrieves the byte at position `n` if it exists, otherwise returns `None`.
+/// - [`peek_char() -> char`](Source::peek_char): Returns the next character from the source.
 ///
 /// ## Buffer control
-/// - `buf_max_len() -> usize`: Returns the maximum recommended buffer length. The `Default` is `128`.
-/// - `buf_is_empty() -> bool`: Checks if the buffer is empty.
+/// - [`buf_max_len() -> usize`](Source::buf_max_len): Returns the maximum recommended buffer length. The `Default` is `128`.
+/// - [`buf_is_empty() -> bool`](Source::buf_is_empty): Checks if the buffer is empty.
 ///
 /// ## Parsing Helpers
-/// - `fetch_while_is_alpha(out: &mut Vec<u8>) -> usize`: Fetches and appends all consecutive alphanumeric characters into `out`, returning the count.
-/// - `push_non_breakz_chr(out: &mut Vec<u8>) -> usize`: Fetches and appends all consecutive alphanumeric characters into `out`, returning the count.
+/// - [`fetch_while_is_alpha(out: &mut Vec<u8>) -> usize`](Source::fetch_while_is_alpha): Fetches and appends all consecutive alphanumeric characters into `out`, returning the count.
+/// - [`push_non_breakz_chr(out: &mut Vec<u8>) -> usize`](Source::push_non_breakz_chr): Fetches and appends all consecutive alphanumeric characters into `out`, returning the count.
 ///
 /// ## Skipping
-/// - `skip(n: usize)`: Skips `n` bytes in the source.
-/// - `skip_while_blank() -> usize`: Skips all consecutive blank characters.
-/// - `skip_ws_to_eol(skip_tabs: bool, prev_ws: bool) -> (u32, Result<SkipTabs, &'static str>)`: Skips whitespace characters until the end of the line, optionally skipping tabs.
-/// - `skip_while_non_breakz() -> usize`: skips all non-break characters
-/// - `skip_and_accumulate_to_eol(buf: &mut Vec<u8>)`
+/// - [`skip(n: usize)`](Source::skip): Skips `n` bytes in the source.
+/// - [`skip_while_blank() -> usize`](Source::skip_while_blank): Skips all consecutive blank characters.
+/// - [`skip_ws_to_eol(skip_tabs: bool, prev_ws: bool) -> (u32, Result<SkipTabs, &'static str>)`](Source::skip_ws_to_eol): Skips whitespace characters until the end of the line, optionally skipping tabs.
+/// - [`skip_while_non_breakz() -> usize`](Source::skip_while_non_breakz): skips all non-break characters
+/// - [`skip_and_accumulate_to_eol(buf: &mut Vec<u8>)`](Source::skip_and_accumulate_to_eol): skip to end of line (EOL) and accumulate the skipped chars in the provided buffer.
 ///
 /// ## Flow and Blank/Binary Checks
-/// - `next_next_byte_is(chr: u8) -> bool`: Checks if the 2nd byte is exactly the same as chr
-/// - `next_three_is(chr: u8) -> bool`: Checks if the next three consecutive characters are chr.
-/// - `next_can_be_plain_scalar(in_flow: bool) -> bool`: Checks if the next characters can be plain
+/// - [`next_is_three(chr: u8) -> bool`](Source::next_is_three): Checks if the next three consecutive characters are chr.
+/// - [`next_can_be_plain_scalar(in_flow: bool) -> bool`](Source::next_can_be_plain_scalar): Checks if the next characters can be plain
 ///   scalar. `in_flow` it determines if its plain scalar is in flow or block mode.
-/// - `next_is_document_indicator() -> bool`: Checks if the next characters form a document indicator.
+/// - [`next_is_document_indicator() -> bool`](Source::next_is_document_indicator): Checks if the next characters form a document indicator.
 pub unsafe trait Source {
     /// Returns the `n`-th byte from the internal buffer without consuming it.
     ///
