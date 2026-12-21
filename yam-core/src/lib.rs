@@ -67,7 +67,7 @@
 //! let val : Yaml = yam_core::from_str("rgb: [244, 33, 3]").unwrap();
 //! assert_eq!(val["rgb"][0], 244);
 //! assert_eq!(val["rgb"][1], 33);
-//! assert_eq!(val["rgb"][3], 3);
+//! assert_eq!(val["rgb"][2], 3);
 //! ```
 //! Once you have the `Yaml` node you can use indexes to borrow a value. YAML sequences can only be indexed
 //! by an integer, while YAML mapping could be indexed by any YAML node. Currently only string and
