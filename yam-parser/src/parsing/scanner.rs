@@ -980,9 +980,9 @@ impl<'input, S: Source> YamScanner<'input, S> {
         }
 
         let mut string: Vec<u8> = Vec::with_capacity(32);
-        let mut buf_whitespaces = Vec::with_capacity(32);
-        let mut buf_leading_break = Vec::with_capacity(32);
-        let mut buf_trailing_breaks = Vec::with_capacity(32);
+        let mut buf_whitespaces = Vec::new();
+        let mut buf_leading_break = Vec::new();
+        let mut buf_trailing_breaks = Vec::new();
 
 
         let mut end_mark = self.mark;
