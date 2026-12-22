@@ -4,7 +4,7 @@ use std::collections::HashMap;
 use std::fmt::Error;
 
 use yam_core::node::YamlData;
-use yam_core::prelude::{Yaml, YamlDocAccess, YamlEntry, YamlFormatter};
+use yam_core::prelude::{YamFormatter, Yaml, YamlDocAccess, YamlEntry};
 use yam_core::{from_str, from_yaml, to_formatted_string, to_yaml};
 use yam_test_bench::{OneEnumToHoldThemAll, Person};
 
@@ -32,13 +32,13 @@ use yam_test_bench::{OneEnumToHoldThemAll, Person};
 #[case::var_seq(OneEnumToHoldThemAll::VariantSeq(vec!["xyz".to_string(), "abc".to_string()]))]
 #[case::var_seq_empty(OneEnumToHoldThemAll::VariantSeq(vec![]))]
 fn test_round_trip_opt(#[case] input: OneEnumToHoldThemAll) {
-    let formatted_str = to_formatted_string(&input, YamlFormatter::json())
+    let formatted_str = to_formatted_string(&input, YamFormatter::json())
         .expect("Enum to string conversion succeeded");
 
     let yaml: Yaml = from_str(&formatted_str).expect("Deserialization successful");
 
     let actual_str =
-        to_formatted_string(&yaml, YamlFormatter::json()).expect("Reserialization successful");
+        to_formatted_string(&yaml, YamFormatter::json()).expect("Reserialization successful");
 
     assert_eq!(actual_str, formatted_str);
 }
@@ -49,11 +49,11 @@ fn test_round_trip_cas() {
     // `{ UnitVariant }` with diverges from JSON-like `{ "UnitVariant": null }`
     let input = OneEnumToHoldThemAll::UnitVariant;
     let expected =
-        to_formatted_string(&input, YamlFormatter::json()).expect("Enum to string conversion");
+        to_formatted_string(&input, YamFormatter::json()).expect("Enum to string conversion");
 
     let yaml: Yaml = from_str(&expected).expect("Deserialization successful");
     let actual_str =
-        to_formatted_string(&yaml, YamlFormatter::json()).expect("Reserialization successful");
+        to_formatted_string(&yaml, YamFormatter::json()).expect("Reserialization successful");
 
     let actual_enum =
         from_str::<OneEnumToHoldThemAll>(&actual_str).expect("Able to parse string to enum");

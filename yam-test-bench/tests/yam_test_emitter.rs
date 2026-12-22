@@ -1,6 +1,7 @@
 use rstest::rstest;
-use yam_core::emitter::YamlEmitter;
+
 use yam_core::node::Yaml;
+use yam_core::prelude::YamEmitter;
 
 const NESTED_FLOW_IN: &str = "[[], {}]";
 const NESTED_FLOW_EXP: &str = r#"---
@@ -62,7 +63,7 @@ const SIMPLE_STR_EXP: &str = r#"---
 #[must_use]
 fn event_to_emitter(input: &str, is_multiline: bool, is_compact: bool) -> String {
     let yaml_node = Yaml::load_single(input).unwrap();
-    let mut yaml_emit = YamlEmitter::from(String::with_capacity(100));
+    let mut yaml_emit = YamEmitter::from(String::with_capacity(100));
     yaml_emit.compact(is_compact);
     yaml_emit.multiline_strings(is_multiline);
     let _ = yaml_emit.dump(&yaml_node);

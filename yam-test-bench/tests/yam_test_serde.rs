@@ -2,9 +2,10 @@ use rstest::rstest;
 use serde::{Deserialize, Serialize};
 use std::borrow::Cow;
 use std::collections::HashMap;
-use yam_core::prelude::YamlFormatter;
-use yam_core::serde::ser::YamlStyle;
-use yam_core::{from_str, to_formatted_string};
+use yam_core::from_str;
+use yam_core::prelude::{YamFormatter, YamlStyle};
+use yam_core::to_formatted_string;
+
 use yam_parser::ScalarType;
 use yam_test_bench::{OneEnumToHoldThemAll, Person};
 
@@ -33,7 +34,7 @@ use yam_test_bench::{OneEnumToHoldThemAll, Person};
 #[case::var_seq(OneEnumToHoldThemAll::VariantSeq(vec!["xyz".to_string(), "abc".to_string()]))]
 #[case::var_seq_empty(OneEnumToHoldThemAll::VariantSeq(vec![]))]
 fn test_round_trip_opt(#[case] input: OneEnumToHoldThemAll) {
-    let fmt = YamlFormatter::default();
+    let fmt = YamFormatter::default();
     let result = to_formatted_string(&input, fmt);
 
     assert!(result.is_ok(), "Expected Ok result for serialization");
@@ -65,7 +66,7 @@ fn test_round_trip_bytes_block() {
         bytes: Cow::Borrowed(b"Test this binary"),
         byte_array: *b"abcd",
     };
-    let fmt_config = YamlFormatter::default();
+    let fmt_config = YamFormatter::default();
     let result = to_formatted_string(&initial, fmt_config);
 
     assert!(result.is_ok(), "Expected Ok result for serialization");
@@ -86,7 +87,7 @@ fn test_round_trip_bytes_flow() {
         bytes: Cow::Borrowed(b"Test this binary"),
         byte_array: *b"abcd",
     };
-    let mut fmt_config = YamlFormatter::default();
+    let mut fmt_config = YamFormatter::default();
     fmt_config.root_style = YamlStyle::Flow;
 
     let result = to_formatted_string(&initial, fmt_config);
@@ -131,7 +132,7 @@ const RAW_CRLF: &[u8] = b"\r\n";
 #[case::decode_hex_paragraph_separator(br"\u2029", r#""\P""#)]
 #[case::decode_emojis(br"\U0001F600", r#""😀""#)]
 fn test_dquote_string_escape(#[case] input: &[u8], #[case] decoded: &str) {
-    let fmt_config = YamlFormatter::default();
+    let fmt_config = YamFormatter::default();
     let input_str = String::from_utf8_lossy(input);
     let result = to_formatted_string(&input_str, fmt_config);
     let actual = result.expect("Expected Serialization successful");
@@ -146,7 +147,7 @@ fn test_dquote_string_escape(#[case] input: &[u8], #[case] decoded: &str) {
 #[case::decode_raw_crlf(RAW_CRLF, r#"'\n'"#)]
 #[case::decode_raw_lf(b"Dark Soul's", r#"'Dark Soul''s'"#)]
 fn test_squote_string_escape(#[case] input: &[u8], #[case] decoded: &str) {
-    let mut fmt_config = YamlFormatter::default();
+    let mut fmt_config = YamFormatter::default();
     fmt_config.root_preferred_style = ScalarType::SingleQuote;
     let input_str = String::from_utf8_lossy(input);
     let result = to_formatted_string(&input_str, fmt_config);
@@ -174,7 +175,7 @@ fn test_serialize_complex_value() {
     let cmplx = Measurement {
         m: HashMap::from([(Inner { val: 1 }, 3.0)]),
     };
-    let result = to_formatted_string(&cmplx, YamlFormatter::pretty());
+    let result = to_formatted_string(&cmplx, YamFormatter::pretty());
     assert_eq!(result, Ok(COMPLEX_STRUCT_EXPECTED.to_string()));
 }
 
@@ -201,6 +202,6 @@ fn test_serialize_nested_value() {
         v: vec![vec![0]],
         m: HashMap::from([(Inner { val: 1 }, 5.0)]),
     };
-    let result = to_formatted_string(&cmplx, YamlFormatter::pretty());
+    let result = to_formatted_string(&cmplx, YamFormatter::pretty());
     assert_eq!(result, Ok(NESTED_STRUCT_EXPECTED.to_string()));
 }
