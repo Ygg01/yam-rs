@@ -111,10 +111,6 @@ pub struct YamScanner<'input, S> {
     tokens_parsed: usize,
     flow_level: u32,
     indent: u32,
-
-    buf_leading_break: Vec<u8>,
-    buf_trailing_breaks: Vec<u8>,
-    buf_whitespaces: Vec<u8>,
 }
 
 impl<'input, S: Source> YamScanner<'input, S> {
@@ -144,10 +140,6 @@ impl<'input, S: Source> YamScanner<'input, S> {
             flow_level: 0,
             indent: 0,
             tokens_parsed: 0,
-
-            buf_leading_break: Vec::new(),
-            buf_trailing_breaks: Vec::new(),
-            buf_whitespaces: Vec::new(),
         }
     }
 
@@ -988,9 +980,11 @@ impl<'input, S: Source> YamScanner<'input, S> {
         }
 
         let mut string: Vec<u8> = Vec::with_capacity(32);
-        self.buf_whitespaces.clear();
-        self.buf_leading_break.clear();
-        self.buf_trailing_breaks.clear();
+        let mut buf_whitespaces = Vec::with_capacity(32);
+        let mut buf_leading_break = Vec::with_capacity(32);
+        let mut buf_trailing_breaks = Vec::with_capacity(32);
+
+
         let mut end_mark = self.mark;
 
         loop {
@@ -1011,24 +1005,24 @@ impl<'input, S: Source> YamScanner<'input, S> {
                 && self.src.next_can_be_plain_scalar(self.flow_level > 0)
             {
                 if self.leading_whitespace {
-                    if self.buf_leading_break.is_empty() {
-                        string.extend_from_slice(&self.buf_leading_break);
-                        string.extend_from_slice(&self.buf_trailing_breaks);
-                        self.buf_trailing_breaks.clear();
-                        self.buf_leading_break.clear();
+                    if buf_leading_break.is_empty() {
+                        string.extend_from_slice(&buf_leading_break);
+                        string.extend_from_slice(&buf_trailing_breaks);
+                        buf_trailing_breaks.clear();
+                        buf_leading_break.clear();
                     } else {
-                        if self.buf_trailing_breaks.is_empty() {
+                        if buf_trailing_breaks.is_empty() {
                             string.push(b' ');
                         } else {
-                            string.extend_from_slice(&self.buf_trailing_breaks);
-                            self.buf_trailing_breaks.clear();
+                            string.extend_from_slice(&buf_trailing_breaks);
+                            buf_trailing_breaks.clear();
                         }
-                        self.buf_leading_break.clear();
+                        buf_leading_break.clear();
                     }
                     self.leading_whitespace = false;
-                } else if !self.buf_whitespaces.is_empty() {
-                    string.extend_from_slice(&self.buf_whitespaces);
-                    self.buf_whitespaces.clear();
+                } else if !buf_whitespaces.is_empty() {
+                    string.extend_from_slice(&buf_whitespaces);
+                    buf_whitespaces.clear();
                 }
 
                 // Add content non-blank characters to the scalar. The check above guarantees
@@ -1052,7 +1046,7 @@ impl<'input, S: Source> YamScanner<'input, S> {
             while is_blank_or_break(self.src.peekz(0)) {
                 if is_blank(self.src.peekz(0)) {
                     if !self.leading_whitespace {
-                        self.buf_whitespaces
+                        buf_whitespaces
                             .push(self.src.peek_checked(0).unwrap_or(b' '));
                         self.skip_blank();
                     } else if self.mark.col < indent && self.src.peekz(0) == b'\t' {
@@ -1074,11 +1068,11 @@ impl<'input, S: Source> YamScanner<'input, S> {
                     // Check if it is a first line break
                     if self.leading_whitespace {
                         self.skip_linebreak();
-                        self.buf_trailing_breaks.push(b'\n');
+                        buf_trailing_breaks.push(b'\n');
                     } else {
-                        self.buf_whitespaces.clear();
+                        buf_whitespaces.clear();
                         self.skip_linebreak();
-                        self.buf_leading_break.push(b'\n');
+                        buf_leading_break.push(b'\n');
                         self.leading_whitespace = true;
                     }
                 }
