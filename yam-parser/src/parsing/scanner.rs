@@ -4,7 +4,6 @@ use crate::parsing::char_utils::{
 };
 use crate::parsing::{ChompIndicator, TokenType};
 
-use crate::ScalarType::Plain;
 use crate::source::Source;
 use crate::{ErrorCode, Marker, ScalarType, ScanResult, Span, YamlResult};
 use alloc::borrow::Cow;
@@ -12,6 +11,7 @@ use alloc::collections::VecDeque;
 use alloc::format;
 use alloc::string::{String, ToString};
 use alloc::vec::Vec;
+use fearless_simd::{Level, Simd, SimdBase, dispatch};
 
 #[derive(Copy, Clone, Eq, PartialEq, Debug)]
 pub enum SkipTabs {
@@ -95,7 +95,7 @@ pub struct YamScanner<'input, S> {
     pub(crate) mark: Marker,
     tokens: VecDeque<Token<'input>>,
     pub(crate) error: Option<ErrorCode>,
-
+    simd_level: Level,
     simple_keys: Vec<SimpleKey>,
     indents: Vec<Indent>,
     implicit_flow_mapping_states: Vec<ImplicitMappingState>,
@@ -116,6 +116,7 @@ pub struct YamScanner<'input, S> {
 impl<'input, S: Source> YamScanner<'input, S> {
     pub fn new(src: S) -> YamScanner<'input, S> {
         YamScanner {
+            simd_level: Level::new(),
             src,
             mark: Marker {
                 pos: 0,
@@ -966,6 +967,66 @@ impl<'input, S: Source> YamScanner<'input, S> {
         }
     }
 
+    fn scan_plain_scalar2(&mut self) -> Result<Token<'input>, ErrorCode> {
+        self.unroll_non_block_indents();
+        let indent = self.indent + 1;
+        let start_mark = self.mark;
+
+        if self.flow_level > 0 && start_mark.col < indent {
+            return Err(ErrorCode::new_str(
+                start_mark,
+                "invalid indentation in flow construct",
+            ));
+        }
+
+        // SIMD-ified part
+        self.src.reset_head_to_start();
+        let token = dispatch!(
+            self.simd_level,
+            simd => Self::scan_plain_simd(
+                simd,
+                &mut self.src,
+                &mut self.mark,
+                self.flow_level > 0,
+                &mut self.leading_whitespace,
+            )
+        )?;
+
+        let end_marker = self.mark;
+        self.src.reset_head_to_start();
+
+        Ok(Token {
+            span: Span::new(start_mark, end_marker),
+            token_type: TokenType::Scalar {
+                scalar_type: ScalarType::Plain,
+                value: token,
+            },
+        })
+    }
+
+    #[inline(always)]
+    fn scan_plain_simd<SIMD, SRC>(
+        simd: SIMD,
+        src: &mut SRC,
+        mark: &mut Marker,
+        in_flow: bool,
+        leading_whitespace: &mut bool,
+    ) -> Result<Cow<'input, str>, ErrorCode>
+    where
+        SIMD: Simd,
+        SRC: Source,
+    {
+        let result = Err(ErrorCode::new_str(*mark, "unexpected end of plain scalar"));
+        while let Some(x) = src.get_chunked() {
+            let mut chunks = x.chunks_exact(SIMD::u8s::LEN);
+            for chunk in chunks {
+                let value = SIMD::u8s::from_slice(simd, chunk);
+                // ZZZZ: finish this
+            }
+        }
+        result
+    }
+
     #[allow(clippy::too_many_lines, clippy::cast_possible_truncation)]
     fn scan_plain_scalar(&mut self) -> Result<Token<'input>, ErrorCode> {
         self.unroll_non_block_indents();
@@ -984,16 +1045,17 @@ impl<'input, S: Source> YamScanner<'input, S> {
         let mut buf_leading_break = Vec::new();
         let mut buf_trailing_breaks = Vec::new();
 
-
         let mut end_mark = self.mark;
 
         loop {
+            // Can't start plain scalar with `---` or `...`
             let next_is_document_indicator = self.src.next_is_document_indicator();
             if (self.leading_whitespace && next_is_document_indicator) || self.src.peekz(0) == b'#'
             {
                 break;
             }
 
+            // While in flow collection can't start with `-` followed by `,[]{}`
             if self.flow_level > 0 && self.src.peekz(0) == b'-' && is_flow(self.src.peekz(1)) {
                 return Err(ErrorCode::new_str(
                     self.mark,
@@ -1046,8 +1108,7 @@ impl<'input, S: Source> YamScanner<'input, S> {
             while is_blank_or_break(self.src.peekz(0)) {
                 if is_blank(self.src.peekz(0)) {
                     if !self.leading_whitespace {
-                        buf_whitespaces
-                            .push(self.src.peek_checked(0).unwrap_or(b' '));
+                        buf_whitespaces.push(self.src.peek_checked(0).unwrap_or(b' '));
                         self.skip_blank();
                     } else if self.mark.col < indent && self.src.peekz(0) == b'\t' {
                         // Tabs in an indentation columns are allowed if and only if the line is
@@ -1101,7 +1162,7 @@ impl<'input, S: Source> YamScanner<'input, S> {
             Ok(Token {
                 span: Span::new(start_mark, end_mark),
                 token_type: TokenType::Scalar {
-                    scalar_type: Plain,
+                    scalar_type: ScalarType::Plain,
                     value: unsafe { Cow::Owned(String::from_utf8_unchecked(string)) },
                 },
             })
