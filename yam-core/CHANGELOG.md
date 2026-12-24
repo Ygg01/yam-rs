@@ -33,3 +33,7 @@ Separates `yam-parser` into a new crate.
     - `FlowStyle` from `serde/ser.rs` into `prelude/mod.rs`
     - `YamlStyle` from `serde/ser.rs` into `prelude/mod.rs`
     - `NullFormat` from `src/serde/mod.rs` into `prelude/mod.rs`
+
+# `yam-core` v0.3.1
+
+- Reexports `YamParser` and `ScalarType` to be usable without mixing crates.

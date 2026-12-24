@@ -18,18 +18,31 @@ I'll try to respond in 24-72h but be patient, it's not my full-time job. All PRs
 - No C dependencies
 - Must work on at least Windows, macOS, and Linux (including with their line endings).
 
-### Testing
+### Additional tools
 
 For testing it's suggested to use `cargo nextest run && cargo test  --all --doc`
 because during tests a case can sometimes `TIMEOUT`. These cases are nicely addressed by `nextest`.
 
-#### Installing nextest
+#### Nextest
 
 To install [cargo-nextest](https://github.com/nextest-rs/nextest/tree/main/cargo-nextest) visit the previous link. You can install from
 source for your OS or you can install it from source run using:
 
 ```sh
 cargo install --locked cargo-nextest
+```
+
+#### Semver Check & Docs-rs
+
+To prepare for deployment ensure you have [Cargo Semver checks](https://lib.rs/crates/cargo-semver-checks)
+and [Cargo Docs-rs](https://lib.rs/crates/cargo-docs-rs)
+First one checks for semver-hazards, helping avoid wrong semver. Latter enables docs.rs-like rendering of documentation.
+
+To install them run these two commands or check their README.md included above.
+
+```shell
+cargo install cargo-docs-rs
+cargo install cargo-semver-checks --locked
 ```
 
 ## LLM and AI policy

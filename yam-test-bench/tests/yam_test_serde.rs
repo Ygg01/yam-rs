@@ -3,10 +3,9 @@ use serde::{Deserialize, Serialize};
 use std::borrow::Cow;
 use std::collections::HashMap;
 use yam_core::from_str;
-use yam_core::prelude::{YamFormatter, YamlStyle};
+use yam_core::prelude::{ScalarType, YamFormatter, YamlStyle};
 use yam_core::to_formatted_string;
 
-use yam_parser::ScalarType;
 use yam_test_bench::{OneEnumToHoldThemAll, Person};
 
 #[rstest]

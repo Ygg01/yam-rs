@@ -3,9 +3,8 @@ pub mod consts;
 use serde::{Deserialize, Serialize};
 use std::borrow::Cow;
 use std::fmt::Write;
-use yam_core::prelude::Tag;
 use yam_parser::source::{BufBytesSource, Source};
-use yam_parser::{Event, ScalarValue, YamParser};
+use yam_parser::{Event, ScalarValue, Tag, YamParser};
 
 #[derive(Copy, Clone)]
 pub enum ParsingOptions {

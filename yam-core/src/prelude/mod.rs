@@ -16,8 +16,7 @@ pub use loader::YamLoader;
 
 mod loader;
 
-use yam_parser::ScalarType;
-pub use yam_parser::{Marker, Span, Tag};
+pub use yam_parser::{Marker, ScalarType, Span, Tag, YamParser};
 
 ///
 /// Represents the different types of nodes that can exist in a data structure or a parsing scenario.

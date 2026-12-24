@@ -24,3 +24,13 @@ codegen-units = 1
 lto = true
 opt-level = 3
 panic = "abort"
+
+[workspace.package]
+edition = "2024"
+rust-version = "1.99.0"
+repository = "https://github.com/Ygg01/yam-rs"
+
+[workspace.dependencies]
+# Keep the saphyr-parser version in sync with workspace.package.version
+yam-parser = { path = "yam-parser", version = "0.1.0" }
+yam-core = { path = "yam-core" }

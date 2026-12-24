@@ -1,10 +1,10 @@
 [package]
 name = "yam-parser"
 version = "0.1.0"
-edition = "2024"
-rust-version = "1.99.0"
+edition = { workspace = true }
+rust-version = { workspace = true }
 documentation = "https://docs.rs/yam-parser"
-repository = "https://github.com/Ygg01/yam-rs"
+repository = { workspace = true }
 
 description = "Pure Rust YAML parser based on saphyr.rs"
 categories = ["parsing"]

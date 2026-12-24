@@ -1,7 +1,6 @@
 use rstest::rstest;
 use std::fmt::Write;
-use yam_core::prelude::Span;
-use yam_parser::{Event, SpanEventReceiver, YamParser};
+use yam_parser::{Event, Span, SpanEventReceiver, YamParser};
 
 struct SpanEventStr {
     buf: String,
