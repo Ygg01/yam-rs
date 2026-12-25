@@ -3,6 +3,7 @@ use crate::parsing::char_utils::{
     is_breakz, is_flow, is_tag_char, is_uri_char,
 };
 use crate::parsing::{ChompIndicator, TokenType};
+use fearless_simd::SimdMask;
 
 use crate::source::Source;
 use crate::{ErrorCode, Marker, ScalarType, ScanResult, Span, YamlResult};
@@ -11,7 +12,7 @@ use alloc::collections::VecDeque;
 use alloc::format;
 use alloc::string::{String, ToString};
 use alloc::vec::Vec;
-use fearless_simd::{Level, Simd, SimdBase, dispatch};
+use fearless_simd::{Bytes, Level, Simd, SimdBase, dispatch, u8x16};
 
 #[derive(Copy, Clone, Eq, PartialEq, Debug)]
 pub enum SkipTabs {
@@ -980,17 +981,17 @@ impl<'input, S: Source> YamScanner<'input, S> {
         }
 
         // SIMD-ified part
-        self.src.reset_head_to_start();
-        let token = dispatch!(
+
+        let consume = dispatch!(
             self.simd_level,
             simd => Self::scan_plain_simd(
                 simd,
                 &mut self.src,
                 &mut self.mark,
                 self.flow_level > 0,
-                &mut self.leading_whitespace,
             )
         )?;
+        self.src.skip(consume);
 
         let end_marker = self.mark;
         self.src.reset_head_to_start();
@@ -1004,25 +1005,85 @@ impl<'input, S: Source> YamScanner<'input, S> {
         })
     }
 
+    const PLAIN_LOW_NIB: [u8; 16] = [2, 0, 0, 4, 0, 0, 0, 0, 0, 1, 9, 0, 0, 1, 0, 0];
+    const PLAIN_HIGH_NIB: [u8; 16] = [1, 0, 6, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+    const PLAIN_FLOW_LOW_NIB: [u8; 16] = [2, 0, 0, 4, 0, 0, 0, 0, 0, 1, 9, 16, 32, 17, 0, 0];
+    const PLAIN_FLOW_HIGH_NIB: [u8; 16] = [1, 0, 38, 8, 0, 16, 0, 16, 0, 0, 0, 0, 0, 0, 0, 0];
+
+    // cases to test
+    // what if `|        |#        |`
+    // what if `|       :|         |`
+    // - Should it trim?
+    // - No borrow? Just modify the string? Yes. Just
+    // - If it encounters a ` #` or `: ` or flow it should just return value
+    // - If we encounter `\n` we continue.
+    // Best return value?
+    //  - Continue (Borrowed | Owned) - If we found `\n` ending
+    //  - Error (ErrorCode) - Error parsing
+    //  - Return (Borrowed | Owned) - If we found `: ` or ` #` during parsing
     #[inline(always)]
     fn scan_plain_simd<SIMD, SRC>(
         simd: SIMD,
         src: &mut SRC,
-        mark: &mut Marker,
         in_flow: bool,
-        leading_whitespace: &mut bool,
-    ) -> Result<Cow<'input, str>, ErrorCode>
+    ) -> Result<usize, ErrorCode>
     where
         SIMD: Simd,
         SRC: Source,
     {
-        let result = Err(ErrorCode::new_str(*mark, "unexpected end of plain scalar"));
-        while let Some(x) = src.get_chunked() {
-            let mut chunks = x.chunks_exact(SIMD::u8s::LEN);
+        let low_nib = if in_flow {
+            SIMD::u8s::block_splat(u8x16::from_slice(simd, &Self::PLAIN_FLOW_LOW_NIB))
+        } else {
+            SIMD::u8s::block_splat(u8x16::from_slice(simd, &Self::PLAIN_LOW_NIB))
+        };
+
+        let high_nib = if in_flow {
+            SIMD::u8s::block_splat(u8x16::from_slice(simd, &Self::PLAIN_FLOW_HIGH_NIB))
+        } else {
+            SIMD::u8s::block_splat(u8x16::from_slice(simd, &Self::PLAIN_HIGH_NIB))
+        };
+
+        src.reset_head_to_start();
+
+        let zero_byte_len = SIMD::u8s::LEN - 1;
+        let highest_bit_mask = 2u64 << zero_byte_len;
+
+        let mut total_consumed = 0usize;
+        let mut prev_ws = 0;
+        'outer: while let Some(x) = src.get_chunked() {
+            let chunks = x.chunks_exact(SIMD::u8s::LEN);
             for chunk in chunks {
-                let value = SIMD::u8s::from_slice(simd, chunk);
+                let simd_chunk = SIMD::u8s::from_slice(simd, chunk);
+
+                let low_nibble = low_nib.swizzle_dyn_within_blocks(simd_chunk & 0x0F);
+                let high_nibble = high_nib.swizzle_dyn_within_blocks((simd_chunk & 0x7F) >> 4);
+                let swizzle = SIMD::u8s::from_bytes(low_nibble & high_nibble);
+
+                let ws = (swizzle & 0x03).simd_eq(0).to_bitmask() | prev_ws;
+                // Get highest bit of the whitespace and move it to first.
+                prev_ws = (ws & highest_bit_mask) >> zero_byte_len;
+
+                // ` #` comment start
+                let comment_start = (swizzle & 0x04).simd_eq(0).to_bitmask() & (ws >> 1);
+                // `: ` mapping
+                let kv_mapping = (swizzle & 0x08).simd_eq(0).to_bitmask() & (ws << 1);
+                // possible `,[]{}` flow structural
+                let flow = (swizzle & 0x30).simd_eq(0).to_bitmask();
+                // `newline`
+                let nl = simd_chunk.simd_eq(b'\n').to_bitmask();
+
+                let ending = comment_start | kv_mapping | flow | nl;
+                //
+                total_consumed += ending.trailing_zeros() as usize;
+
+                if ending != 0 {
+                    break 'outer;
+                }
+
                 // ZZZZ: finish this
             }
+
+            src.co
         }
         result
     }

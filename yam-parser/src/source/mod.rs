@@ -285,7 +285,7 @@ pub unsafe trait Source {
 
     // # SIMD Methods
 
-    /// This method returns a chunk of bytes from the source, divisible by 64 chunked for SIMD usage.
+    /// This method returns a chunk of bytes from the source, divisible by 64, chunked for SIMD usage.
     ///
     /// Note: While in-memory doesn't need any updating, the [`byte_buf::BufBytesSource`]
     /// requires updates using [`Source::reset_head_to_start`]
