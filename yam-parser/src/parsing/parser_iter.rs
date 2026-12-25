@@ -61,7 +61,7 @@ impl YamEvent<'_> {
     }
 }
 /// [`YamParserIter`] is an iterator over a [`YamParser`] instance
-pub struct YamParserIter<'de, R: Source> {
+pub struct YamParserIter<'de, R: Source<'de>> {
     parser: YamParser<'de, R>,
     state: State,
     error: Option<ErrorCode>,
@@ -74,9 +74,9 @@ impl<'a> YamParserIter<'a, InMemSource<'a>> {
     }
 }
 
-impl<R> YamParserIter<'_, R>
+impl<'a, R> YamParserIter<'a, R>
 where
-    R: Source,
+    R: Source<'a>,
 {
     /// Create a new [`YamParserIter`] from a [`Source`].
     pub fn new(input: R) -> Self {
@@ -90,7 +90,7 @@ where
 
 impl<'de, R> Iterator for YamParserIter<'de, R>
 where
-    R: Source,
+    R: Source<'de>,
 {
     type Item = YamEvent<'de>;
 
@@ -115,7 +115,7 @@ where
         }
     }
 }
-impl<'de, R: Source> YamParserIter<'de, R> {
+impl<'de, R: Source<'de>> YamParserIter<'de, R> {
     pub(crate) fn process_start(&mut self) -> Result<YamEvent<'de>, ErrorCode> {
         // Expect a <stream-start>
         let ev = self.parser.next_event_impl()?.0;

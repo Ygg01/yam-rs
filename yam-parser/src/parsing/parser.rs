@@ -255,7 +255,7 @@ impl<'input> Event<'input> {
 }
 
 /// A YAML parser. Named Yam for puns.
-pub struct YamParser<'input, T: Source> {
+pub struct YamParser<'input, T: Source<'input>> {
     /// The underlying scanner from which we pull tokens.
     scanner: YamScanner<'input, T>,
     /// The stack of _previous_ states we were in.
@@ -403,7 +403,7 @@ impl<'input, R: EventReceiver<'input>> SpanEventReceiver<'input> for R {
 /// A convenience alias for a `Result` of a parser event.
 pub type ParseResult<'input> = Result<(Event<'input>, Span), ErrorCode>;
 
-impl<'input, T: Source> YamParser<'input, T> {
+impl<'input, T: Source<'input>> YamParser<'input, T> {
     /// Create a new instance of a parser from the given input of characters.
     pub fn new(src: T) -> Self {
         YamParser {
@@ -1635,7 +1635,7 @@ impl KeyFlow {
     }
 }
 
-impl<'input, T: Source> Iterator for YamParser<'input, T> {
+impl<'input, T: Source<'input>> Iterator for YamParser<'input, T> {
     type Item = Result<(Event<'input>, Span), ErrorCode>;
 
     fn next(&mut self) -> Option<Self::Item> {

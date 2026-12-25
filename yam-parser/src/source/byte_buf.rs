@@ -85,7 +85,7 @@ impl<'a> BufBytesSource<Copied<Iter<'a, u8>>> {
     }
 }
 
-unsafe impl<T: Iterator<Item = u8>> Source for BufBytesSource<T> {
+unsafe impl<T: Iterator<Item = u8>> Source<'_> for BufBytesSource<T> {
     unsafe fn peek_unsafe(&self, n: usize) -> u8 {
         unsafe { self.chunk_buf.get_unchecked(self.pos + n).assume_init() }
     }
@@ -224,9 +224,9 @@ unsafe impl<T: Iterator<Item = u8>> Source for BufBytesSource<T> {
     }
 }
 
-fn push_non_break_simd<S, SRC>(simd: S, src: &mut SRC, vec: &mut Vec<u8>)
+fn push_non_break_simd<'a, S, SRC>(simd: S, src: &'a mut SRC, vec: &mut Vec<u8>)
 where
-    SRC: Source,
+    SRC: Source<'a>,
     S: Simd,
 {
     simd.vectorize(
@@ -262,9 +262,9 @@ where
     );
 }
 
-fn skip_spaces_simd<S, SRC>(simd: S, src: &mut SRC, max: usize) -> usize
+fn skip_spaces_simd<'a, S, SRC>(simd: S, src: &'a mut SRC, max: usize) -> usize
 where
-    SRC: Source,
+    SRC: Source<'a>,
     S: Simd,
 {
     simd.vectorize(
@@ -304,14 +304,14 @@ where
 }
 
 #[allow(clippy::cast_possible_truncation)]
-fn skip_ws_to_eol_simd<S, SRC>(
+fn skip_ws_to_eol_simd<'a, S, SRC>(
     simd: S,
-    src: &mut SRC,
+    src: &'a mut SRC,
     skip_tabs: bool,
     has_yaml_ws: &mut bool,
 ) -> (u32, Result<SkipTabs, &'static str>)
 where
-    SRC: Source,
+    SRC: Source<'a>,
     S: Simd,
 {
     simd.vectorize(

@@ -2,6 +2,7 @@
 pub(crate) mod byte_buf;
 pub(crate) mod in_mem;
 
+use alloc::borrow::Cow;
 use crate::parsing::char_utils::{
     is_alpha, is_blank, is_blank_or_breakz, is_break, is_breakz, is_flow,
 };
@@ -52,7 +53,7 @@ pub use in_mem::InMemSource;
 /// - [`next_can_be_plain_scalar(in_flow: bool) -> bool`](Source::next_can_be_plain_scalar): Checks if the next characters can be plain
 ///   scalar. `in_flow` it determines if its plain scalar is in flow or block mode.
 /// - [`next_is_document_indicator() -> bool`](Source::next_is_document_indicator): Checks if the next characters form a document indicator.
-pub unsafe trait Source {
+pub unsafe trait Source<'input> {
     /// Returns the `n`-th byte from the internal buffer without consuming it.
     ///
     /// This function attempts to retrieve the byte at the specified index `n` in the buffer.
@@ -132,6 +133,8 @@ pub unsafe trait Source {
     fn buf_max_len(&self) -> usize {
         BUF_MAX_LEN
     }
+
+    fn get_cow(&self) -> Cow<'input, str>;
 
     /// Ensures that the lookahead buffer has at least `n` bytes available from the source.
     ///
@@ -319,8 +322,8 @@ pub unsafe trait Source {
 }
 
 #[inline]
-pub(crate) fn shared_skip_ws_to_eol<T: Source>(
-    source: &mut T,
+pub(crate) fn shared_skip_ws_to_eol<'a,T: Source<'a>>(
+    source: &'a mut T,
     skip_tabs: bool,
     mut bytes_consumed: u32,
     mut any_tabs: bool,

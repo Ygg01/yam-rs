@@ -22,8 +22,8 @@ pub enum SkipTabs {
 }
 
 pub(crate) enum ScanningResult<'input> {
-    Break(Cow<'input, [u8]>),
-    Continue(Cow<'input, [u8]>),
+    Break(Cow<'input, str>),
+    Continue(Cow<'input, str>),
     Error(ErrorCode),
 }
 
@@ -120,7 +120,7 @@ pub struct YamScanner<'input, S> {
     indent: u32,
 }
 
-impl<'input, S: Source> YamScanner<'input, S> {
+impl<'input, S: Source<'input>> YamScanner<'input, S> {
     pub fn new(src: S) -> YamScanner<'input, S> {
         YamScanner {
             simd_level: Level::new(),
@@ -988,6 +988,8 @@ impl<'input, S: Source> YamScanner<'input, S> {
 
         // SIMD-ified part
 
+        self.src.reset_head_to_start();
+
         let plain_scan = dispatch!(
             self.simd_level,
             simd => Self::scan_plain_simd(
@@ -996,17 +998,24 @@ impl<'input, S: Source> YamScanner<'input, S> {
                 self.flow_level > 0,
             )
         );
-        match plain_scan {}
+        let end_marker = self.mark;
+        match plain_scan {
+            ScanningResult::Break(cow ) => return Ok(
+                Token {
+                    span: Span::new(start_mark, end_marker),
+                    token_type: TokenType::Scalar {
+                        scalar_type: ScalarType::Plain,
+                        value: cow,
+                    }
+                }
+            ),
+            _ => {}
+        }
 
         self.src.reset_head_to_start();
 
-        Ok(Token {
-            span: Span::new(start_mark, end_marker),
-            token_type: TokenType::Scalar {
-                scalar_type: ScalarType::Plain,
-                value: token,
-            },
-        })
+        // TODO real error
+        Err(ErrorCode::ExpectedNull)
     }
 
     const PLAIN_LOW_NIB: [u8; 16] = [2, 0, 0, 4, 0, 0, 0, 0, 0, 1, 9, 0, 0, 1, 0, 0];
@@ -1033,7 +1042,7 @@ impl<'input, S: Source> YamScanner<'input, S> {
     ) -> ScanningResult<'input>
     where
         SIMD: Simd,
-        SRC: Source,
+        SRC: Source<'input>,
     {
         let low_nib = if in_flow {
             SIMD::u8s::block_splat(u8x16::from_slice(simd, &Self::PLAIN_FLOW_LOW_NIB))
@@ -1047,8 +1056,7 @@ impl<'input, S: Source> YamScanner<'input, S> {
             SIMD::u8s::block_splat(u8x16::from_slice(simd, &Self::PLAIN_HIGH_NIB))
         };
 
-        src.reset_head_to_start();
-
+        let buffer : Vec<u8> = Vec::new();
         let zero_byte_len = SIMD::u8s::LEN - 1;
         let highest_bit_mask = 2u64 << zero_byte_len;
 
@@ -1080,16 +1088,22 @@ impl<'input, S: Source> YamScanner<'input, S> {
                 //
                 total_consumed += ending.trailing_zeros() as usize;
 
-                if ending != 0 {
+                if ending != 0 && buffer.is_empty() {
+                    // ZZZZ: This part needs mark update
+                    // return Break(src.get_cow(total_consumed));
                     break 'outer;
+                } else if ending != 0 {
+
                 }
 
                 // ZZZZ: finish this
             }
 
-            src.co
+            src.fill_buf_to_max()
         }
-        result
+
+        // result
+        ScanningResult::Error(ErrorCode::ExpectedNull)
     }
 
     #[allow(clippy::too_many_lines, clippy::cast_possible_truncation)]
@@ -2320,7 +2334,7 @@ impl<'input, S: Source> YamScanner<'input, S> {
     }
 }
 
-impl<'input, S: Source> Iterator for YamScanner<'input, S> {
+impl<'input, S: Source<'input>> Iterator for YamScanner<'input, S> {
     type Item = Token<'input>;
 
     fn next(&mut self) -> Option<Self::Item> {

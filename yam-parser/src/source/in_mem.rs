@@ -56,7 +56,7 @@ impl<'input> InMemSource<'input> {
     }
 }
 
-unsafe impl Source for InMemSource<'_> {
+unsafe impl Source<'_> for InMemSource<'_> {
     unsafe fn peek_unsafe(&self, n: usize) -> u8 {
         unsafe { *self.input.get_unchecked(self.pos + n) }
     }
