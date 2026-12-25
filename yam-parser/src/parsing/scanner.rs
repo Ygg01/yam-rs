@@ -21,6 +21,12 @@ pub enum SkipTabs {
     Result { any_tabs: bool, has_yaml_ws: bool },
 }
 
+pub(crate) enum ScanningResult<'input> {
+    Break(Cow<'input, [u8]>),
+    Continue(Cow<'input, [u8]>),
+    Error(ErrorCode),
+}
+
 impl SkipTabs {
     pub(crate) fn found_tabs(self) -> bool {
         matches!(self, SkipTabs::Result { any_tabs: true, .. })
@@ -982,18 +988,16 @@ impl<'input, S: Source> YamScanner<'input, S> {
 
         // SIMD-ified part
 
-        let consume = dispatch!(
+        let plain_scan = dispatch!(
             self.simd_level,
             simd => Self::scan_plain_simd(
                 simd,
                 &mut self.src,
-                &mut self.mark,
                 self.flow_level > 0,
             )
-        )?;
-        self.src.skip(consume);
+        );
+        match plain_scan {}
 
-        let end_marker = self.mark;
         self.src.reset_head_to_start();
 
         Ok(Token {
@@ -1026,7 +1030,7 @@ impl<'input, S: Source> YamScanner<'input, S> {
         simd: SIMD,
         src: &mut SRC,
         in_flow: bool,
-    ) -> Result<usize, ErrorCode>
+    ) -> ScanningResult<'input>
     where
         SIMD: Simd,
         SRC: Source,
