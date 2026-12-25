@@ -2,10 +2,10 @@
 pub(crate) mod byte_buf;
 pub(crate) mod in_mem;
 
-use alloc::borrow::Cow;
 use crate::parsing::char_utils::{
     is_alpha, is_blank, is_blank_or_breakz, is_break, is_breakz, is_flow,
 };
+use alloc::borrow::Cow;
 
 use crate::parsing::SkipTabs;
 use crate::source::byte_buf::BUF_MAX_LEN;
@@ -134,7 +134,8 @@ pub unsafe trait Source<'input> {
         BUF_MAX_LEN
     }
 
-    fn get_cow(&self) -> Cow<'input, str>;
+    #[doc(hidden)]
+    fn get_cow(&self, to: usize) -> Cow<'input, str>;
 
     /// Ensures that the lookahead buffer has at least `n` bytes available from the source.
     ///
@@ -322,8 +323,8 @@ pub unsafe trait Source<'input> {
 }
 
 #[inline]
-pub(crate) fn shared_skip_ws_to_eol<'a,T: Source<'a>>(
-    source: &'a mut T,
+pub(crate) fn shared_skip_ws_to_eol<'a, T: Source<'a>>(
+    source: &mut T,
     skip_tabs: bool,
     mut bytes_consumed: u32,
     mut any_tabs: bool,

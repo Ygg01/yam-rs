@@ -1,7 +1,9 @@
 use crate::parsing::char_utils::is_break;
 use crate::parsing::{SkipTabs, char_utils::is_blank_or_breakz};
 use crate::source::{Source, shared_skip_ws_to_eol};
+use alloc::borrow::Cow;
 use alloc::boxed::Box;
+use alloc::string::String;
 use alloc::vec::Vec;
 use core::iter::Copied;
 use core::mem::MaybeUninit;
@@ -85,7 +87,7 @@ impl<'a> BufBytesSource<Copied<Iter<'a, u8>>> {
     }
 }
 
-unsafe impl<T: Iterator<Item = u8>> Source<'_> for BufBytesSource<T> {
+unsafe impl<'a, T: Iterator<Item = u8>> Source<'a> for BufBytesSource<T> {
     unsafe fn peek_unsafe(&self, n: usize) -> u8 {
         unsafe { self.chunk_buf.get_unchecked(self.pos + n).assume_init() }
     }
@@ -109,6 +111,16 @@ unsafe impl<T: Iterator<Item = u8>> Source<'_> for BufBytesSource<T> {
 
     fn buf_max_len(&self) -> usize {
         BUF_MAX_LEN
+    }
+
+    fn get_cow(&self, to: usize) -> Cow<'a, str> {
+        // TODO CHECK UNSAFE
+        let vec = unsafe {
+            String::from_utf8_unchecked(
+                slice::from_raw_parts(self.chunk_buf.as_ptr().add(self.pos).cast(), to).to_vec(),
+            )
+        };
+        Cow::Owned(vec)
     }
 
     fn ensure_lookahead(&mut self, n: usize) {

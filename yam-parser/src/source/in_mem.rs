@@ -3,6 +3,7 @@ use crate::parsing::char_utils::{
     LO_BYTES, eq_byte_mask, is_blank_or_breakz, is_break, is_flow, len_until,
 };
 use crate::source::{Source, shared_skip_ws_to_eol};
+use alloc::borrow::Cow;
 use alloc::vec::Vec;
 use core::cmp::min;
 
@@ -56,7 +57,7 @@ impl<'input> InMemSource<'input> {
     }
 }
 
-unsafe impl Source<'_> for InMemSource<'_> {
+unsafe impl<'a> Source<'a> for InMemSource<'a> {
     unsafe fn peek_unsafe(&self, n: usize) -> u8 {
         unsafe { *self.input.get_unchecked(self.pos + n) }
     }
@@ -74,6 +75,12 @@ unsafe impl Source<'_> for InMemSource<'_> {
             str::from_utf8_unchecked(self.input.get_unchecked(self.pos..end_position)).chars()
         };
         bytes.next().unwrap_or('\u{FFFD}')
+    }
+
+    fn get_cow(&self, to: usize) -> Cow<'a, str> {
+        Cow::Borrowed(unsafe {
+            str::from_utf8_unchecked(self.input.get_unchecked(self.pos..self.pos + to))
+        })
     }
 
     fn ensure_lookahead(&mut self, _n: usize) {}
