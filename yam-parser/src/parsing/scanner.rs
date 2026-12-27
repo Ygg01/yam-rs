@@ -21,12 +21,6 @@ pub enum SkipTabs {
     Result { any_tabs: bool, has_yaml_ws: bool },
 }
 
-pub(crate) enum ScanningResult<'input> {
-    Break(Cow<'input, str>),
-    Continue(Cow<'input, str>),
-    Error(ErrorCode),
-}
-
 impl SkipTabs {
     pub(crate) fn found_tabs(self) -> bool {
         matches!(self, SkipTabs::Result { any_tabs: true, .. })
@@ -118,6 +112,12 @@ pub struct YamScanner<'input, S> {
     tokens_parsed: usize,
     flow_level: u32,
     indent: u32,
+}
+
+pub(crate) enum ScanningResult<'input> {
+    Break(Cow<'input, str>),
+    Continue(Vec<u8>),
+    Error(ErrorCode),
 }
 
 impl<'input, S: Source<'input>> YamScanner<'input, S> {
@@ -995,20 +995,22 @@ impl<'input, S: Source<'input>> YamScanner<'input, S> {
             simd => Self::scan_plain_simd(
                 simd,
                 &mut self.src,
+                &mut self.mark,
+                &mut self.leading_whitespace,
                 self.flow_level > 0,
             )
         );
         let end_marker = self.mark;
         match plain_scan {
-            ScanningResult::Break(cow ) => return Ok(
-                Token {
+            ScanningResult::Break(cow) => {
+                return Ok(Token {
                     span: Span::new(start_mark, end_marker),
                     token_type: TokenType::Scalar {
                         scalar_type: ScalarType::Plain,
                         value: cow,
-                    }
-                }
-            ),
+                    },
+                });
+            }
             _ => {}
         }
 
@@ -1038,6 +1040,8 @@ impl<'input, S: Source<'input>> YamScanner<'input, S> {
     fn scan_plain_simd<SIMD, SRC>(
         simd: SIMD,
         src: &mut SRC,
+        mark: &mut Marker,
+        leading_ws: &mut bool,
         in_flow: bool,
     ) -> ScanningResult<'input>
     where
@@ -1056,12 +1060,14 @@ impl<'input, S: Source<'input>> YamScanner<'input, S> {
             SIMD::u8s::block_splat(u8x16::from_slice(simd, &Self::PLAIN_HIGH_NIB))
         };
 
-        let buffer : Vec<u8> = Vec::new();
+        let buffer: Vec<u8> = Vec::new();
         let zero_byte_len = SIMD::u8s::LEN - 1;
         let highest_bit_mask = 2u64 << zero_byte_len;
 
         let mut total_consumed = 0usize;
-        let mut prev_ws = 0;
+        let mut trimmed = 0;
+        let mut prev_ws = *leading_ws as u64;
+        let mut prev_colon = 0;
         'outer: while let Some(x) = src.get_chunked() {
             let chunks = x.chunks_exact(SIMD::u8s::LEN);
             for chunk in chunks {
@@ -1072,38 +1078,38 @@ impl<'input, S: Source<'input>> YamScanner<'input, S> {
                 let swizzle = SIMD::u8s::from_bytes(low_nibble & high_nibble);
 
                 let ws = (swizzle & 0x03).simd_eq(0).to_bitmask() | prev_ws;
+                let colon = (swizzle & 0x08).simd_eq(0).to_bitmask() | prev_colon;
                 // Get highest bit of the whitespace and move it to first.
-                prev_ws = (ws & highest_bit_mask) >> zero_byte_len;
+                prev_ws = ((ws & highest_bit_mask) != 0) as u64;
+                prev_colon = ((colon & highest_bit_mask) != 0) as u64;
 
                 // ` #` comment start
                 let comment_start = (swizzle & 0x04).simd_eq(0).to_bitmask() & (ws >> 1);
                 // `: ` mapping
-                let kv_mapping = (swizzle & 0x08).simd_eq(0).to_bitmask() & (ws << 1);
+                let kv_mapping = colon & (ws << 1);
                 // possible `,[]{}` flow structural
                 let flow = (swizzle & 0x30).simd_eq(0).to_bitmask();
                 // `newline`
-                let nl = simd_chunk.simd_eq(b'\n').to_bitmask();
+                let nl = (swizzle & 0x20).simd_eq(0).to_bitmask();
 
                 let ending = comment_start | kv_mapping | flow | nl;
-                //
                 total_consumed += ending.trailing_zeros() as usize;
-
-                if ending != 0 && buffer.is_empty() {
-                    // ZZZZ: This part needs mark update
-                    // return Break(src.get_cow(total_consumed));
-                    break 'outer;
-                } else if ending != 0 {
-
-                }
+                trimmed += (comment_start | kv_mapping | flow).trailing_zeros() as usize;
 
                 // ZZZZ: finish this
+                if ending != 0 {
+                    break 'outer;
+                }
             }
 
             src.fill_buf_to_max()
         }
 
-        // result
-        ScanningResult::Error(ErrorCode::ExpectedNull)
+        if buffer.is_empty() {
+            ScanningResult::Break(src.get_cow(trimmed))
+        } else {
+            ScanningResult::Continue(buffer)
+        }
     }
 
     #[allow(clippy::too_many_lines, clippy::cast_possible_truncation)]
