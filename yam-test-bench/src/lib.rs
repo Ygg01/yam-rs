@@ -104,9 +104,9 @@ impl FormatOpts {
 }
 
 #[doc(hidden)]
-pub fn write_str_from_event<T: Source>(
+pub fn write_str_from_event<'a, T: Source<'a>>(
     line: &mut String,
-    parser: &mut YamParser<T>,
+    parser: &mut YamParser<'a, T>,
     emit_opt: &FormatOpts,
 ) {
     if !emit_opt.emit_stream() {
@@ -180,7 +180,7 @@ fn extract_tag_full(tag: Option<Cow<Tag>>) -> String {
     }
 }
 
-fn extract_anchor<T: Source>(parser: &YamParser<T>, anchor_id: usize) -> String {
+fn extract_anchor<'a, T: Source<'a>>(parser: &YamParser<'a, T>, anchor_id: usize) -> String {
     let anchor = if let Some(cow) = parser.get_anchor(anchor_id) {
         let mut out = String::with_capacity(cow.len() + 2);
         write!(out, " &{cow}").unwrap();

@@ -5,7 +5,10 @@ use yam_parser::source::{BufBytesSource, InMemSource, Source};
 const LONG_INPUT: &str =
     r"[a-z ]{100,200}( {0,140}|[a-z:]{0,140}|[a-z ]{0,140})[\r\n\x00 :,\]]?[a-z ]{0,10}";
 
-fn assert_same_head(buffered: &impl Source, stringed: &impl Source) -> Result<(), TestCaseError> {
+fn assert_same_head<'a, 'b>(
+    buffered: &'a impl Source<'a>,
+    stringed: &'b impl Source<'b>,
+) -> Result<(), TestCaseError> {
     for n in 0..4 {
         prop_assert_eq!(buffered.peekz(n), stringed.peekz(n), "peekz({}) differs", n);
     }

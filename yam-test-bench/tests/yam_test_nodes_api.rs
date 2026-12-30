@@ -483,7 +483,7 @@ fn test_into_collection(#[case] is_seq: bool, #[case] is_empty: bool) {
 
 #[test]
 fn test_into_tagged() {
-    let scalar: YamlScalar<'_> = YamlScalar::null();
+    let scalar: YamlScalar = YamlScalar::null();
     let tag = Tag::new("tag:yaml.org,2002:", "null");
 
     let mut yaml_span = SpanYam::<'_>::from(scalar.clone());
